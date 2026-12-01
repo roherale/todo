@@ -44,4 +44,16 @@ export class TasksApi {
   emptyTrash(): Observable<{ deleted: number }> {
     return this.http.delete<{ deleted: number }>('/api/v1/trash');
   }
+
+  bulkTrash(refs: readonly string[]): Observable<{ trashed: number }> {
+    return this.http.post<{ trashed: number }>('/api/v1/tasks/bulk/trash', { refs });
+  }
+
+  bulkRestore(refs: readonly string[]): Observable<{ restored: number }> {
+    return this.http.post<{ restored: number }>('/api/v1/tasks/bulk/restore', { refs });
+  }
+
+  bulkPurge(refs: readonly string[]): Observable<{ deleted: number }> {
+    return this.http.post<{ deleted: number }>('/api/v1/tasks/bulk/purge', { refs });
+  }
 }

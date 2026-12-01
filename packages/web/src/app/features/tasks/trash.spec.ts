@@ -103,4 +103,64 @@ describe('TrashPage', () => {
     expect(screen.getByText('First')).toBeTruthy();
     expect(screen.getByText('Second')).toBeTruthy();
   });
+  const pick = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+
+  it('UC-WEB-15: rows have labelled checkboxes and Restore sends one bulk restore request', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Restore' }));
+    const req = http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore');
+    expect(req.request.body).toEqual({ refs: [a.id, b.id] });
+    req.flush({ restored: 2 });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/trash').flush({ items: [], nextCursor: null });
+    await view.fixture.whenStable();
+    expect(screen.queryByText('Alpha')).toBeNull();
+  });
+
+  it('UC-WEB-16: bulk Delete permanently shows the count, and cancelling sends no request', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('2 tasks will be gone for good');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    none();
+  });
+
+  it('UC-WEB-16: confirming bulk Delete permanently sends one purge request', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('1 task will be gone for good');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    const req = await waitFor(() => http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/purge'));
+    expect(req.request.body).toEqual({ refs: [a.id] });
+    req.flush({ deleted: 1 });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/trash').flush({ items: [], nextCursor: null });
+    await view.fixture.whenStable();
+  });
+
+  it('UC-WEB-17: a failed bulk restore shows an error, keeps the selection and does not reload', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Restore' }));
+    http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore').flush({}, { status: 409, statusText: 'Conflict' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    http().expectNone((r) => r.method === 'GET');
+  });
 });
