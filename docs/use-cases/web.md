@@ -1,6 +1,6 @@
 # UC-WEB: the Angular app
 
-**Status:** Approved (2026-11-26)
+**Status:** Approved (2026-11-26). Rows marked **[Draft]** are proposed changes or additions that the owner has not approved yet: no code is written for them until they are.
 
 | ID | Criterion |
 |---|---|
@@ -8,7 +8,7 @@
 | UC-WEB-02 | Any API response of `signup-required` redirects to `/signup`. |
 | UC-WEB-03 | The sign-up form pre-fills `displayName` from WorkOS and `timezone` from the browser (`Intl.DateTimeFormat().resolvedOptions().timeZone`). It validates with the shared Zod schema before submitting. |
 | UC-WEB-04 | A `signup-closed` response shows a "sign-ups are closed" message. |
-| UC-WEB-05 | The task list shows tasks that aren't in the trash, newest first, with status, number and due date, and can be filtered by status. Tasks can be created, edited and trashed. |
+| UC-WEB-05 | **[Draft change]** The task list shows tasks that aren't in the trash, newest first, with status, number and due date. It can be filtered by status, and several statuses can be selected at the same time (for example everything except completed). With nothing selected, all statuses show. Changing the filter returns to the first page and sends the selected statuses as repeated `?status=` values (UC-TASK-10); the page contents and following pages are counted by the server (UC-TASK-19). Tasks can be created, edited and trashed.<br>Approved text, until this change is approved: The task list shows tasks that aren't in the trash, newest first, with status, number and due date, and can be filtered by status. Tasks can be created, edited and trashed. |
 | UC-WEB-11 | The list has a page-size selector offering 10, 25, 50 and 100, which starts at the profile's `pageSize`. Changing it saves the new value to the profile, so it's kept across reloads, sign-ins and devices. |
 | UC-WEB-06 | Due dates are shown in the **profile** timezone. All-day tasks show only the date. Overdue tasks are visibly marked. |
 | UC-WEB-07 | The trash view lists tasks in the trash and lets you restore one. **Delete permanently** and **Empty trash** each open a confirmation dialog, and cancelling sends no request. |
@@ -16,3 +16,10 @@
 | UC-WEB-09 | **Delete account** opens a dialog whose confirm button stays disabled until the typed text exactly matches the user's email. |
 | UC-WEB-10 | The avatar is rendered with `referrerpolicy="no-referrer"`. If it fails to load, or there's no `avatarUrl`, the user's initials are shown. |
 | UC-WEB-12 | The profile page has a **Sign out everywhere** button that opens a confirmation dialog and then calls UC-SESSION-19. |
+| UC-WEB-13 | **[Draft]** The task list has a checkbox on each row and a select-all checkbox in the header. Select-all selects exactly the rows on the current page (not other pages, and not tasks hidden by the filter). It shows as partly selected when only some rows are selected. |
+| UC-WEB-14 | **[Draft]** While at least one task is selected, the task list shows how many are selected and a **Move to trash** button. It sends one `POST /api/v1/tasks/bulk/trash` with the selected tasks' ids (UC-TRASH-13), with no confirmation, because trashing can be undone. |
+| UC-WEB-15 | **[Draft]** The trash page has the same row and select-all checkboxes (current page only), with **Restore** and **Delete permanently** buttons for the selection. Restore sends one `POST /api/v1/tasks/bulk/restore`. |
+| UC-WEB-16 | **[Draft]** Bulk **Delete permanently** opens the same confirmation dialog as UC-WEB-07, showing how many tasks will be deleted. Cancelling sends no request. Confirming sends one `POST /api/v1/tasks/bulk/purge`. |
+| UC-WEB-17 | **[Draft]** After a bulk action succeeds, the selection is cleared and the list reloads. If it fails, an error message is shown, the selection is kept, and the list is not changed. The selection is also cleared when the page, the page size or the status filter changes, so a selection never holds more than 100 tasks, the largest page (UC-WEB-11). |
+| UC-WEB-18 | **[Draft]** In the task list, each row's status is a dropdown with the five statuses, labelled with the task's number. Choosing a different status sends one `PATCH /api/v1/tasks/:ref` whose body is only `{ "status": "<value>" }` and the row then shows the new status. The server rules are unchanged (UC-TASK-08, UC-TASK-09, UC-TASK-17: completing sets `completedAt`). The row stays where it is until the list is next reloaded, even if the new status no longer matches the filter. Choosing the current status sends nothing. If the request fails, an error is shown and the dropdown goes back to the old status. |
+| UC-WEB-19 | **[Draft]** In the task form, the due date is chosen from a calendar date picker, which can also be typed into and used with the keyboard alone (open, move between days, choose, close). The chosen date is the calendar date in the **profile** timezone (UC-WEB-06): the request carries the same instant or date as before (UC-TASK-14, UC-TASK-18), "today" in the picker is today in the profile timezone, and an existing task opens on its due date in the profile timezone. All-day and time-of-day behaviour is unchanged. The picker comes from the UI library the app already uses, so it adds no package. |

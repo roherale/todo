@@ -1,6 +1,6 @@
 # UC-TASK: creating, reading, updating and listing tasks
 
-**Status:** Approved (2026-11-26)
+**Status:** Approved (2026-11-26). Rows marked **[Draft]** are proposed changes or additions that the owner has not approved yet: no code is written for them until they are.
 
 ## Create
 
@@ -27,7 +27,7 @@
 
 | ID | Criterion |
 |---|---|
-| UC-TASK-10 | `GET /api/v1/tasks` returns only the caller's tasks that are **not** in the trash. `?status=` filters by one status, and `?dueBefore=` returns tasks with `dueAt` before that instant. |
+| UC-TASK-10 | **[Draft change]** `GET /api/v1/tasks` returns only the caller's tasks that are **not** in the trash. `?status=` filters by status and may be repeated (`?status=new&status=queued`): a task matches if its status is any of the values given. Repeating the same value is the same as giving it once. An unknown value, or an empty `?status=`, returns `400`. With no `status` at all, tasks of every status are returned. `?dueBefore=` returns tasks with `dueAt` before that instant.<br>Approved text, until this change is approved: `GET /api/v1/tasks` returns only the caller's tasks that are **not** in the trash. `?status=` filters by one status, and `?dueBefore=` returns tasks with `dueAt` before that instant. |
 | UC-TASK-11 | The default order is **newest first**, by `id` descending. UUIDv7 is time-ordered, so this matches creation order. |
 | UC-TASK-12 | Pagination: `limit` must be one of `10`, `25`, `50` or `100`, and any other value returns `400`. If `limit` is left out, it uses the caller's profile `pageSize`, or `10` if that isn't set. The response includes a `nextCursor`, and following it returns every task exactly once, with no duplicates or gaps. |
 
@@ -38,4 +38,5 @@
 | UC-TASK-13 | `dueAt` must be ISO-8601 with an offset or `Z`. A time with no timezone, like `2026-11-28T15:00:00`, returns `400`. |
 | UC-TASK-14 | With `dueAllDay: true` and a `dueAt` on local date D, the stored `dueAt` is D at 23:59:59 in the user's profile timezone, and responses return `dueAllDay: true`. |
 | UC-TASK-15 | `dueAt: null` clears the due date and sets `dueAllDay` to `false`. |
-| UC-TASK-16 | A task counts as overdue when `dueAt < now` and `status != completed`. `?dueBefore=X` returns tasks with `dueAt < X`, excluding completed tasks **unless `?status=` is also given**, in which case the status filter alone decides. For example, `?status=completed&dueBefore=X` lists completed tasks that were due before X. |
+| UC-TASK-16 | **[Draft change]** A task counts as overdue when `dueAt < now` and `status != completed`. `?dueBefore=X` returns tasks with `dueAt < X`. If no `?status=` is given, completed tasks are excluded. If one or more `?status=` values are given, the status filter alone decides which statuses can appear, so completed tasks appear only when `completed` is one of the values. Examples: `?status=completed&dueBefore=X` lists completed tasks due before X; `?status=new&status=completed&dueBefore=X` lists new and completed tasks due before X; `?status=new&status=queued&dueBefore=X` lists new and queued tasks due before X.<br>Approved text, until this change is approved: A task counts as overdue when `dueAt < now` and `status != completed`. `?dueBefore=X` returns tasks with `dueAt < X`, excluding completed tasks **unless `?status=` is also given**, in which case the status filter alone decides. For example, `?status=completed&dueBefore=X` lists completed tasks that were due before X. |
+| UC-TASK-19 | **[Draft]** Pagination (UC-TASK-12) works with several statuses and with `dueBefore` together: the filter is applied before the page is cut, so following `nextCursor` returns every matching task exactly once, in the same order, with no duplicates or gaps, and a page is full whenever more matches remain. A cursor taken from a list with one set of filters and sent with different filters returns either `400` or a correct list for the new filters, never another user's tasks. |

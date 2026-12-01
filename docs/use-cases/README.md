@@ -27,6 +27,10 @@
 | [deploy.md](deploy.md) | `UC-DEPLOY`: pipeline, image, rollback | Approved |
 | [sessions.md](sessions.md) | `UC-SESSION`: lifetimes, web activity, secure storage, sign out everywhere | Approved |
 
+## Draft changes waiting for approval (not approved)
+
+Rows marked **[Draft]** in `tasks.md`, `trash.md`, `isolation.md` and `web.md` are an owner-feedback batch: bulk actions (UC-TRASH-13 to 20, UC-ISO-09, UC-ISO-10, UC-WEB-13 to 17), a multi-value status filter (UC-TASK-10, UC-TASK-16, UC-TASK-19, UC-WEB-05, UC-ISO-10), an inline status dropdown (UC-WEB-18) and a calendar date picker (UC-WEB-19). Where a Draft row changes an approved row, the approved text is kept in the same row until the owner approves the change.
+
 ## Details proposed during drafting (all approved 2026-11-26)
 
 These details filled gaps in the design. The owner approved all of them together with the use cases.
