@@ -26,7 +26,7 @@ pnpm --filter @todo/web build    # build the web app
 pnpm --filter @todo/api dev      # start the API, which also serves the web app
 ```
 
-Then open <http://localhost:8080>. Sign-in needs the sign-in values in `.env`, and `http://localhost:8080/auth/callback` and `http://localhost:8080/signed-out` registered with the sign-in provider. Rebuild the web app after changing it.
+Then open <http://localhost:8081>. Sign-in needs the sign-in values in `.env`, and `http://localhost:8081/auth/callback` and `http://localhost:8081/signed-out` registered with the sign-in provider. Rebuild the web app after changing it.
 
 Tests and checks (the tests use the same database; override it with `TEST_DATABASE_URL`):
 
