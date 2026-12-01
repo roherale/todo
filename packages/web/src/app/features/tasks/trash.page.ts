@@ -22,9 +22,10 @@ import { TasksApi } from './tasks.api';
         <li [attr.data-testid]="'task-' + task.number">
           <span class="number">#{{ task.number }}</span>
           <span class="title">{{ task.title }}</span>
+          <span class="void">Void</span>
           <span class="due">{{ task | due: timeZone() }}</span>
-          <button mat-button (click)="restore(task)">Restore</button>
-          <button mat-button color="warn" (click)="purge(task)">Delete permanently</button>
+          <button mat-flat-button class="restore" (click)="restore(task)">Restore</button>
+          <button mat-stroked-button class="purge" color="warn" (click)="purge(task)">Delete permanently</button>
         </li>
       }
     </ul>
@@ -34,8 +35,38 @@ import { TasksApi } from './tasks.api';
   `,
   styles: `
     .bar { display: flex; justify-content: space-between; align-items: center; }
-    .tasks { list-style: none; padding: 0; }
-    li { display: grid; grid-template-columns: 56px 1fr 200px auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
+    .tasks {
+      --edge: var(--mat-sys-outline);
+      list-style: none; padding: 0; margin: 0 0 16px;
+    }
+    @media (prefers-color-scheme: light) {
+      .tasks { --edge: #46506b; }
+    }
+    li {
+      position: relative; display: grid; grid-template-columns: 64px 1fr 80px 210px auto auto;
+      gap: 8px 12px; align-items: center; margin-bottom: 8px; padding: 10px 12px 10px 28px;
+      border: 1px solid var(--mat-sys-outline-variant);
+    }
+    li::before {
+      content: ''; position: absolute; inset: -1px auto -1px -1px; width: 14px; box-sizing: border-box;
+      border: 2px solid var(--edge);
+      background: repeating-linear-gradient(45deg, var(--edge) 0 2px, transparent 2px 6px);
+    }
+    .number { font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.04em; color: var(--mat-sys-on-surface-variant); }
+    .title { font-weight: 600; overflow-wrap: anywhere; color: var(--mat-sys-on-surface-variant); }
+    .void {
+      justify-self: start; padding: 1px 8px; border: 2px solid var(--mat-sys-on-surface-variant); color: var(--mat-sys-on-surface-variant);
+      font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.16em; text-transform: uppercase; transform: rotate(-2deg);
+    }
+    .due { color: var(--mat-sys-on-surface-variant); }
+    .restore { --mat-button-filled-container-color: var(--mat-sys-secondary); --mat-button-filled-label-text-color: var(--mat-sys-on-secondary); }
+    .purge { margin-left: 16px; --mat-button-outlined-label-text-color: var(--mat-sys-error); --mat-button-outlined-outline-color: var(--mat-sys-error); }
+    @media (max-width: 640px) {
+      li { grid-template-columns: 1fr auto; grid-template-areas: 'number void' 'title title' 'due due' 'restore purge'; }
+      .number { grid-area: number; } .void { grid-area: void; justify-self: end; }
+      .title { grid-area: title; } .due { grid-area: due; }
+      .restore { grid-area: restore; justify-self: start; } .purge { grid-area: purge; justify-self: end; margin-left: 0; }
+    }
   `,
 })
 export class TrashPage implements OnInit {
