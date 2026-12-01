@@ -27,7 +27,8 @@ import { Avatar } from './shared/avatar';
   `,
   styles: `
     .spacer { flex: 1; }
-    .brand { font-weight: 600; margin-right: 16px; }
+    mat-toolbar { border-bottom: 4px solid var(--todo-red); }
+    .brand { font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; margin-right: 16px; }
     main { padding: 16px 24px; max-width: 1000px; margin: 0 auto; }
   `,
 })
