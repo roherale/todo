@@ -1,7 +1,8 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Task } from '@todo/shared';
-import { bearer, buildTestApp, COOKIE_NAME, createUser, createWebSession, WEB_HEADERS } from './helpers.js';
+import { bearer, buildTestApp, createUser } from './helpers.js';
+import { COOKIE_NAME, createWebSession, WEB_HEADERS } from './helpers.js';
 
 const ctx = buildTestApp();
 afterAll(async () => {
