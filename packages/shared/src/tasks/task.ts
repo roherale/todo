@@ -51,6 +51,11 @@ export const ListTasksQuerySchema = z
   .strict();
 export type ListTasksQuery = z.infer<typeof ListTasksQuerySchema>;
 
+/** The body of the bulk trash, restore and purge requests: 1 to 100 task UUIDs. */
+export const BULK_MAX = 100;
+export const BulkRefsBodySchema = z.object({ refs: z.array(z.uuid()).min(1).max(BULK_MAX) }).strict();
+export type BulkRefsBody = z.infer<typeof BulkRefsBodySchema>;
+
 export const TaskSchema = z.object({
   id: z.string(),
   number: z.number().int(),

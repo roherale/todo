@@ -59,6 +59,31 @@ export function createTasksService(repo: TasksRepository, now: () => Date = () =
     return { items, nextCursor: rows.length > limit && last ? encodeCursor(last.id) : null };
   }
 
+  /**
+   * The rules shared by the three bulk actions (UC-TRASH-13 to 19): duplicates count once; every task must be the
+   * caller's (otherwise 404, decided before any 409); then `check` may refuse (409); then `apply` changes all of them.
+   * It all runs in one transaction, so a refusal anywhere leaves everything as it was.
+   */
+  async function bulk(
+    owner: Owner,
+    refs: string[],
+    check: (found: Task[]) => void,
+    apply: (ids: string[], tx: Executor) => Promise<void>,
+  ): Promise<number> {
+    const ids = [...new Set(refs.map((r) => r.toLowerCase()))];
+    return repo.transaction(async (tx) => {
+      const found = await repo.findMany(owner.id, ids, tx);
+      if (found.length !== ids.length) throw new HttpError(404, 'Not Found');
+      check(found);
+      await apply(ids, tx);
+      return ids.length;
+    });
+  }
+
+  const mustAllBeInTheTrash = (message: string) => (found: Task[]) => {
+    if (found.some((t) => !t.deletedAt)) throw new HttpError(409, 'Conflict', message);
+  };
+
   return {
     async create(owner: Owner, body: CreateTaskBody): Promise<Task> {
       if (body.dueAllDay && !body.dueAt) throw new HttpError(400, 'Bad Request', 'dueAllDay: requires dueAt');
@@ -125,6 +150,29 @@ export function createTasksService(repo: TasksRepository, now: () => Date = () =
       const current = await mustFind(owner, ref);
       if (!current.deletedAt) throw new HttpError(409, 'Conflict', 'Only a task in the trash can be deleted permanently');
       if (!(await repo.purge(owner.id, current.id))) throw new HttpError(404, 'Not Found');
+    },
+
+    async trashMany(owner: Owner, refs: string[]): Promise<{ trashed: number }> {
+      const at = now();
+      return { trashed: await bulk(owner, refs, () => undefined, (ids, tx) => repo.trashMany(owner.id, ids, at, tx)) };
+    },
+
+    async restoreMany(owner: Owner, refs: string[]): Promise<{ restored: number }> {
+      const at = now();
+      const restored = await bulk(owner, refs, mustAllBeInTheTrash('A task is not in the trash'), (ids, tx) =>
+        repo.restoreMany(owner.id, ids, at, tx),
+      );
+      return { restored };
+    },
+
+    async purgeMany(owner: Owner, refs: string[]): Promise<{ deleted: number }> {
+      const deleted = await bulk(
+        owner,
+        refs,
+        mustAllBeInTheTrash('Only tasks in the trash can be deleted permanently'),
+        (ids, tx) => repo.purgeMany(owner.id, ids, tx),
+      );
+      return { deleted };
     },
 
     /** After a timezone change, every all-day task keeps its calendar date (UC-PROFILE-07). */

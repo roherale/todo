@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Task } from '@todo/shared';
-import { bearer, buildTestApp, createUser } from './helpers.js';
+import { bearer, buildTestApp, COOKIE_NAME, createUser, createWebSession, WEB_HEADERS } from './helpers.js';
 
 const ctx = buildTestApp();
 afterAll(async () => {
@@ -70,6 +70,36 @@ describe('cross-user access', () => {
       expect(res.status, url).toBe(200);
       for (const t of res.body.items as Task[]) expect(aIds.has(t.id), url).toBe(false);
     }
+  });
+
+  it('UC-ISO-09: a user naming another user\'s tasks in any bulk request gets 404, and neither their tasks nor the user\'s own named tasks change', async () => {
+    // Their own users, so the shared fixtures above stay as the other tests expect them.
+    const victim = await createUser(ctx.database);
+    const caller = await createUser(ctx.database);
+    const web = { cookie: `${COOKIE_NAME}=${await createWebSession(ctx.database, caller)}`, ...WEB_HEADERS };
+    const make = async (owner: string, title: string, trashed = false) => {
+      const t = await createTask(owner, title);
+      if (trashed) await app().delete(`/api/v1/tasks/${t.id}`).set(as(owner));
+      return t;
+    };
+    const theirLive = await make(victim, 'their-live');
+    const theirTrashed = await make(victim, 'their-trashed', true);
+    const mineLive = await make(caller, 'mine-live');
+    const mineTrashed = await make(caller, 'mine-trashed', true);
+    const read = async (owner: string, t: Task) => (await app().get(`/api/v1/tasks/${t.id}`).set(as(owner))).body;
+    const watched = async () => [await read(victim, theirLive), await read(victim, theirTrashed), await read(caller, mineLive), await read(caller, mineTrashed)];
+    const before = await watched();
+
+    for (const kind of ['trash', 'restore', 'purge'] as const) {
+      const own = kind === 'trash' ? mineLive : mineTrashed;
+      for (const foreign of [theirLive, theirTrashed]) {
+        for (const refs of [[own.id, foreign.id], [foreign.id, own.id], [own.id, foreign.id.toUpperCase()]]) {
+          const res = await app().post(`/api/v1/tasks/bulk/${kind}`).set(web).send({ refs });
+          expect(res.status, `${kind} ${refs.join(',')}`).toBe(404);
+        }
+      }
+    }
+    expect(await watched()).toEqual(before);
   });
 
   it('UC-ISO-03: B emptying the trash does not remove A\'s trashed tasks', async () => {
