@@ -43,7 +43,7 @@ import { TasksApi } from './tasks.api';
     }
     <ul class="tasks">
       @for (task of tasks(); track task.id) {
-        <li [class.overdue]="overdue(task)" [attr.data-testid]="'task-' + task.number">
+        <li [class.overdue]="overdue(task)" [attr.data-status]="task.status" [attr.data-testid]="'task-' + task.number">
           <span class="number">#{{ task.number }}</span>
           <span class="title">{{ task.title }}</span>
           <span class="status">{{ labels[task.status] }}</span>
@@ -67,11 +67,39 @@ import { TasksApi } from './tasks.api';
   styles: `
     .bar { display: flex; justify-content: space-between; align-items: center; }
     .filters { display: flex; gap: 16px; }
-    .tasks { list-style: none; padding: 0; }
-    li { display: grid; grid-template-columns: 56px 1fr 120px 200px auto auto; gap: 8px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--mat-sys-outline-variant); }
-    li.overdue .due { color: var(--mat-sys-error); font-weight: 600; }
-    .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); }
-    .number { color: var(--mat-sys-on-surface-variant); }
+    .tasks {
+      --edge-strong: var(--mat-sys-on-surface);
+      --edge-soft: var(--mat-sys-outline);
+      --edge-done: var(--mat-sys-tertiary);
+      list-style: none; padding: 0; margin: 0 0 16px;
+    }
+    @media (prefers-color-scheme: light) {
+      .tasks { --edge-strong: var(--todo-navy); --edge-soft: #7685ad; --edge-done: var(--todo-carbon); }
+    }
+    li {
+      position: relative; display: grid; grid-template-columns: 64px 1fr 130px 210px auto auto;
+      gap: 8px 12px; align-items: center; margin-bottom: 8px; padding: 10px 12px 10px 28px;
+      border: 1px solid var(--mat-sys-outline-variant);
+    }
+    li::before { content: ''; position: absolute; inset: -1px auto -1px -1px; width: 14px; box-sizing: border-box; border: 2px solid var(--edge-strong); }
+    li[data-status='new']::before { background: transparent; }
+    li[data-status='queued']::before { background: var(--edge-soft); border-color: var(--edge-soft); }
+    li[data-status='in_progress']::before { background: var(--edge-strong); }
+    li[data-status='paused']::before { background: repeating-linear-gradient(0deg, var(--edge-strong) 0 4px, transparent 4px 8px); }
+    li[data-status='completed']::before { background: var(--edge-done); border-color: var(--edge-done); }
+    li[data-status='completed'] .title { color: var(--mat-sys-on-surface-variant); }
+    .number { font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.04em; color: var(--mat-sys-tertiary); }
+    .title { font-weight: 600; overflow-wrap: anywhere; }
+    .status { font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 0.8125rem; letter-spacing: 0.14em; text-transform: uppercase; }
+    li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
+    .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 2px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    @media (max-width: 640px) {
+      li { grid-template-columns: 1fr auto; grid-template-areas: 'number status' 'title title' 'due due' 'edit trash'; }
+      .number { grid-area: number; } .status { grid-area: status; justify-self: end; }
+      .title { grid-area: title; } .due { grid-area: due; }
+      li > button:nth-of-type(1) { grid-area: edit; justify-self: start; }
+      li > button:nth-of-type(2) { grid-area: trash; justify-self: end; }
+    }
   `,
 })
 export class TasksPage implements OnInit {
