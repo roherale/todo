@@ -11,6 +11,8 @@ export interface ConfirmData {
   confirmLabel: string;
   /** When set, the confirm button stays disabled until this exact text is typed. */
   requireText?: string;
+  /** Marks a permanent action: the dialog gets a red frame. It changes only how the dialog looks. */
+  destructive?: boolean;
 }
 
 @Component({
