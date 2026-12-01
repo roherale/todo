@@ -66,7 +66,7 @@ import { TasksApi } from './tasks.api';
   `,
   styles: `
     .bar { display: flex; justify-content: space-between; align-items: center; }
-    .filters { display: flex; gap: 16px; }
+    .filters { display: flex; flex-wrap: wrap; gap: 0 16px; }
     .tasks {
       --edge-strong: var(--mat-sys-on-surface);
       --edge-soft: var(--mat-sys-outline);
