@@ -21,7 +21,8 @@ const ZONES: string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
   template: `
     <h1>Profile</h1>
     @if (profile(); as p) {
-      <app-avatar [src]="avatarUrl() || null" [name]="displayName()" />
+      <section class="box">
+      <app-avatar class="big" [src]="avatarUrl() || null" [name]="displayName()" />
       <form class="form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
@@ -48,13 +49,25 @@ const ZONES: string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
         }
         <button mat-flat-button type="submit">Save</button>
       </form>
-      <h2>Sessions</h2>
-      <button mat-stroked-button (click)="signOutEverywhere()">Sign out everywhere</button>
-      <h2>Danger zone</h2>
-      <button mat-flat-button color="warn" (click)="deleteAccount()">Delete account</button>
+      </section>
+      <section class="box">
+        <h2>Sessions</h2>
+        <button mat-stroked-button (click)="signOutEverywhere()">Sign out everywhere</button>
+      </section>
+      <section class="box danger">
+        <h2>Danger zone</h2>
+        <button mat-stroked-button color="warn" class="delete" (click)="deleteAccount()">Delete account</button>
+      </section>
     }
   `,
-  styles: '.form { display: flex; flex-direction: column; max-width: 420px; gap: 4px; }',
+  styles: `
+    .form { display: flex; flex-direction: column; max-width: 420px; gap: 4px; }
+    .box { margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--mat-sys-outline-variant); max-width: 640px; }
+    .box h2 { margin: 0 0 12px; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; }
+    app-avatar.big { width: 64px; height: 64px; font-size: 22px; margin-bottom: 12px; }
+    .danger { border-color: var(--mat-sys-error); }
+    .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); --mat-button-outlined-outline-color: var(--mat-sys-error); }
+  `,
 })
 export class ProfilePage {
   private readonly store = inject(ProfileStore);
