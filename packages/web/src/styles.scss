@@ -93,6 +93,38 @@ html {
   }
 }
 
+// Dark scheme: a deep navy ground, off-white ink, and lifted red and purple so
+// text and borders keep their contrast. Status edges stay told apart by
+// pattern and by the written label, not by colour.
+@media (prefers-color-scheme: dark) {
+  html {
+    --mat-sys-surface: #0e1a38;
+    --mat-sys-background: #0e1a38;
+    --mat-sys-surface-container-lowest: #0e1a38;
+    --mat-sys-surface-container-low: #12214a;
+    --mat-sys-surface-container: #16254a;
+    --mat-sys-surface-container-high: #16254a;
+    --mat-sys-surface-container-highest: #1b2b55;
+    --mat-sys-on-surface: #eef1f8;
+    --mat-sys-on-background: #eef1f8;
+    --mat-sys-on-surface-variant: #b4bdd6;
+    --mat-sys-primary: #ff8a8f;
+    --mat-sys-on-primary: #3f0508;
+    --mat-sys-primary-container: #5a1519;
+    --mat-sys-on-primary-container: #ffd9da;
+    --mat-sys-secondary: #aebdeb;
+    --mat-sys-on-secondary: #0e1a38;
+    --mat-sys-tertiary: #cdb8f5;
+    --mat-sys-on-tertiary: #1f0f3d;
+    --mat-sys-error: #ff8a8f;
+    --mat-sys-on-error: #3f0508;
+    --mat-sys-error-container: #5a1519;
+    --mat-sys-on-error-container: #ffd9da;
+    --mat-sys-outline: #8e9cc6;
+    --mat-sys-outline-variant: #5668a6;
+  }
+}
+
 // The bar is navy with a red rule under it in both schemes.
 html {
   --mat-toolbar-container-background-color: var(--todo-navy);
@@ -127,6 +159,8 @@ mat-toolbar :focus-visible {
 // close behaviour are untouched.
 :root {
   --mat-dialog-container-shape: 0;
+  // On a phone a dialog may use nearly the full width instead of 80%.
+  --mat-dialog-container-max-width: calc(100vw - 32px);
 }
 .mat-mdc-dialog-container .mat-mdc-dialog-surface {
   border: 1px solid var(--todo-navy);
@@ -149,7 +183,7 @@ mat-toolbar :focus-visible {
 }
 // Permanent actions add a red frame; the words in the dialog say the same.
 .todo-destructive .mat-mdc-dialog-surface {
-  border: 3px solid var(--todo-red);
+  border: 3px solid var(--mat-sys-error);
 }
 
 // No entrance or exit motion when it is asked for.
