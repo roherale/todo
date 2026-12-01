@@ -115,6 +115,7 @@ export class ProfilePage {
       message: 'Your account and all your tasks, including the trash, are permanently deleted.',
       confirmLabel: 'Delete account',
       requireText: this.email(),
+      destructive: true,
     });
     if (!ok) return;
     await firstValueFrom(this.http.delete('/api/v1/profile', { body: { confirmEmail: this.email() } }));
