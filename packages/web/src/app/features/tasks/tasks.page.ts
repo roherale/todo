@@ -117,8 +117,8 @@ import { TasksApi } from './tasks.api';
     li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
     .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 2px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
     @media (max-width: 640px) {
-      li { grid-template-columns: 1fr auto; grid-template-areas: 'number status' 'title title' 'due due' 'edit trash'; }
-      .number { grid-area: number; } .status { grid-area: status; justify-self: end; }
+      li { grid-template-columns: 1fr auto; grid-template-areas: 'number number' 'title title' 'status status' 'due due' 'edit trash'; }
+      .number { grid-area: number; } .status { grid-area: status; }
       .title { grid-area: title; } .due { grid-area: due; }
       li > button:nth-of-type(1) { grid-area: edit; justify-self: start; }
       li > button:nth-of-type(2) { grid-area: trash; justify-self: end; }
