@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Task } from '@todo/shared';
-import { harness, http, profile, task, typeInto } from '../../testing';
+import { harness, http, pressKey, profile, task, typeInto } from '../../testing';
 import { TasksPage } from './tasks.page';
 
 async function setup(items: Task[] = [], profile = {}, nextCursor: string | null = null) {
@@ -383,5 +383,38 @@ describe('TasksPage', () => {
     (await pending('PATCH', `/api/v1/tasks/${leave.id}`)).flush({ ...leave, status: 'completed' });
     await view.fixture.whenStable();
     expect(screen.getByRole('status').textContent).toContain('1 selected');
+  });
+  it('UC-WEB-19: the due date has a calendar; choosing a day fills the field and the request carries that date', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Pick a day');
+    await user.click(screen.getByRole('checkbox', { name: 'All day' }));
+    await user.click(screen.getByRole('button', { name: 'Open calendar' }));
+    const cells = await screen.findAllByRole('gridcell');
+    const cell = cells.find((c) => c.textContent?.trim() === '15')!;
+    const label = within(cell).getByRole('button').getAttribute('aria-label')!; // e.g. "December 15, 2026"
+    await user.click(within(cell).getByRole('button'));
+    const field = document.querySelector('input[name="dueDate"]') as HTMLInputElement;
+    const expected = new Date(label);
+    const iso = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, '0')}-15`;
+    await waitFor(() => expect(field.value).toBe(iso));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body).toMatchObject({ dueAt: `${iso}T00:00:00Z`, dueAllDay: true });
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/tasks').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-19: the calendar can be opened and closed with the keyboard alone', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await screen.findByLabelText('Title');
+    const toggle = screen.getByRole('button', { name: 'Open calendar' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('grid')).toBeTruthy();
+    await pressKey(document.activeElement!, 'Escape');
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+    expect(screen.getByLabelText('Title')).toBeTruthy();
   });
 });

@@ -1,13 +1,16 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { DateAdapter, MAT_DATE_FORMATS } from '@angular/material/core';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { CreateTaskBodySchema, TASK_STATUSES, type CreateTaskBody, type Task } from '@todo/shared';
 import { dateInZone, instantInZone, timeInZone } from '../../shared/due';
+import { ISO_DATE_FORMATS, ProfileZoneDateAdapter, dayFromIso, isoFromDay } from './profile-date-adapter';
 
 export interface TaskFormData {
   timeZone: string;
@@ -25,7 +28,11 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
 /** Create or edit a task. Due dates are typed in the profile timezone. */
 @Component({
   selector: 'app-task-form',
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, FormsModule],
+  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, MatDatepickerModule, FormsModule],
+  providers: [
+    { provide: DateAdapter, useClass: ProfileZoneDateAdapter },
+    { provide: MAT_DATE_FORMATS, useValue: ISO_DATE_FORMATS },
+  ],
   template: `
     <h2 mat-dialog-title>{{ data.task ? 'Edit task' : 'New task' }}</h2>
     <mat-dialog-content class="form">
@@ -47,7 +54,9 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Due date ({{ data.timeZone }})</mat-label>
-        <input matInput type="date" name="dueDate" [ngModel]="dueDate()" (ngModelChange)="dueDate.set($event)" />
+        <input matInput name="dueDate" placeholder="YYYY-MM-DD" [matDatepicker]="picker" [ngModel]="dueDay()" (ngModelChange)="setDueDay($event)" />
+        <mat-datepicker-toggle matIconSuffix [for]="picker" />
+        <mat-datepicker #picker />
       </mat-form-field>
       <mat-checkbox name="allDay" [checked]="allDay()" (change)="allDay.set($event.checked)">All day</mat-checkbox>
       @if (!allDay()) {
@@ -80,9 +89,15 @@ export class TaskFormDialog {
   protected readonly notes = signal(this.data.task?.notes ?? '');
   protected readonly status = signal(this.data.task?.status ?? 'new');
   protected readonly dueDate = signal(this.data.task?.dueAt ? dateInZone(this.data.task.dueAt, this.data.timeZone) : '');
+  /** The chosen day as the picker sees it; the form itself keeps the plain YYYY-MM-DD text. */
+  protected readonly dueDay = computed(() => dayFromIso(this.dueDate()));
   protected readonly allDay = signal(this.data.task?.dueAllDay ?? false);
   protected readonly dueTime = signal(this.data.task?.dueAt && !this.data.task.dueAllDay ? timeInZone(this.data.task.dueAt, this.data.timeZone) : '09:00');
   protected readonly error = signal('');
+
+  protected setDueDay(day: Date | null): void {
+    this.dueDate.set(day ? isoFromDay(day) : '');
+  }
 
   protected save(): void {
     const date = this.dueDate();
