@@ -38,7 +38,11 @@ export type UpdateTaskBody = z.infer<typeof UpdateTaskBodySchema>;
 
 export const ListTasksQuerySchema = z
   .object({
-    status: TaskStatusSchema.optional(),
+    /** One status, or the same key repeated (`?status=new&status=queued`). Becomes a list without repeats. */
+    status: z
+      .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(TaskStatusSchema).min(1))
+      .transform((list) => [...new Set(list)])
+      .optional(),
     dueBefore: DueAtSchema.optional(),
     limit: z.coerce
       .number()
