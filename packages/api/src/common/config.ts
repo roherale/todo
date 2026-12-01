@@ -3,11 +3,11 @@ import { z } from 'zod';
 const ConfigSchema = z
   .object({
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-    PORT: z.coerce.number().int().min(1).max(65535).default(8080),
+    PORT: z.coerce.number().int().min(1).max(65535).default(8081),
     DATABASE_URL: z.string().min(1),
     LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
     /** The app's own origin, used to build the sign-up link. */
-    APP_ORIGIN: z.string().url().default('http://localhost:8080'),
+    APP_ORIGIN: z.string().url().default('http://localhost:8081'),
     /** Directory with the built web app; served at / when set. */
     WEB_DIST_DIR: z.string().min(1).optional(),
     /** Comma-separated emails allowed to sign up. */
