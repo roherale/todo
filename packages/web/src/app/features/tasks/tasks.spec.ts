@@ -254,6 +254,35 @@ describe('TasksPage', () => {
     http().expectNone((r) => r.method === 'GET');
   });
 
+  it('UC-WEB-18: after a successful change the dropdown follows the list again, not the earlier pick', async () => {
+    const row = task({ number: 31, title: 'Follows', status: 'new' });
+    const { user, view } = await setup([row]);
+    await user.click(screen.getByRole('combobox', { name: 'Status of #31 Follows' }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    (await pending('PATCH', `/api/v1/tasks/${row.id}`)).flush({ ...row, status: 'paused' });
+    await view.fixture.whenStable();
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [{ ...row, status: 'new' }], nextCursor: null });
+    await view.fixture.whenStable();
+    expect(screen.getByRole('combobox', { name: 'Status of #31 Follows' }).textContent).toContain('New');
+  });
+
+  it('UC-WEB-05: Load more keeps the same selected statuses and adds the cursor', async () => {
+    const { user, view } = await setup([task()]);
+    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
+    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [], nextCursor: null });
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [task({ title: 'First page', status: 'paused' })], nextCursor: 'c2' });
+    await view.fixture.whenStable();
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Load more' }));
+    const req = http().expectOne((r) => r.url === '/api/v1/tasks');
+    expect(req.request.params.get('cursor')).toBe('c2');
+    expect(req.request.params.getAll('status')).toEqual(['queued', 'paused']);
+    req.flush({ items: [], nextCursor: null });
+  });
+
   it('UC-WEB-18: a failed status change shows an error and the dropdown goes back to the old status', async () => {
     const row = task({ number: 9, title: 'Fails', status: 'new' });
     const { user, view } = await setup([row]);
