@@ -26,7 +26,8 @@ const ZONES: string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
       <form class="form" (ngSubmit)="save()">
         <mat-form-field appearance="outline">
           <mat-label>Email</mat-label>
-          <input matInput name="email" [value]="p.email" readonly />
+          <input matInput name="email" [value]="p.email" readonly disabled aria-describedby="email-hint" />
+          <mat-hint id="email-hint">Your email can't be changed.</mat-hint>
         </mat-form-field>
         <mat-form-field appearance="outline">
           <mat-label>Display name</mat-label>

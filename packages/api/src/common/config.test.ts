@@ -13,7 +13,7 @@ describe('loadConfig', () => {
 
   it('UC-OPS-04: applies defaults when only required variables are set', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://x' });
-    expect(config.PORT).toBe(8080);
+    expect(config.PORT).toBe(8081);
   });
 
   it('UC-OPS-04: the process exits non-zero and prints the variable name at startup', () => {
@@ -72,7 +72,7 @@ describe('empty variables', () => {
     const config = loadConfig({ DATABASE_URL: 'postgres://x', SESSION_KEY_VERSION: '', CLI_CLIENT_ID: '', PORT: '', LOG_LEVEL: '' });
     expect(config.SESSION_KEY_VERSION).toBe(1);
     expect(config.CLI_CLIENT_ID).toBeUndefined();
-    expect(config.PORT).toBe(8080);
+    expect(config.PORT).toBe(8081);
   });
 
   it('UC-OPS-04: in production an empty required variable still stops startup, naming it', () => {

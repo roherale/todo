@@ -83,7 +83,7 @@ export function buildTestApp(
 
 export const COOKIE_NAME = '__Host-session';
 
-export const WEB_HEADERS = { 'x-requested-with': 'todo-web', origin: 'http://localhost:8080' };
+export const WEB_HEADERS = { 'x-requested-with': 'todo-web', origin: 'http://localhost:8081' };
 
 /** Creates a web session row directly and returns the raw cookie value. */
 export async function createWebSession(
