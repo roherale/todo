@@ -50,7 +50,7 @@ export function createTasksService(repo: TasksRepository, now: () => Date = () =
     const rows = await repo.list(owner.id, {
       trashed,
       limit,
-      ...(query.status ? { status: query.status } : {}),
+      ...(query.status ? { statuses: query.status } : {}),
       ...(query.dueBefore ? { dueBefore: new Date(query.dueBefore) } : {}),
       ...(query.cursor ? { after: decodeCursor(query.cursor) } : {}),
     });
