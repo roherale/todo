@@ -324,3 +324,191 @@ describe('logging', () => {
     }
   });
 });
+
+describe('several statuses at once', () => {
+  const listIds = async (owner: string, query: string) => {
+    const res = await request(ctx.app).get(`/api/v1/tasks${query}`).set(as(owner));
+    expect(res.status, query).toBe(200);
+    return (res.body.items as Task[]).map((t) => t.id);
+  };
+
+  async function oneOfEach(owner: string): Promise<Record<TaskStatus, Task>> {
+    const made = {} as Record<TaskStatus, Task>;
+    for (const status of TASK_STATUSES) made[status] = await createTask(owner, { title: status, status });
+    return made;
+  }
+
+  it('UC-TASK-10: a repeated ?status= returns tasks with any of the given statuses', async () => {
+    const owner = await newOwner();
+    const t = await oneOfEach(owner);
+    expect((await listIds(owner, '?status=new&status=queued')).sort()).toEqual([t.new.id, t.queued.id].sort());
+    expect((await listIds(owner, '?status=paused&status=completed&status=in_progress')).sort()).toEqual(
+      [t.paused.id, t.completed.id, t.in_progress.id].sort(),
+    );
+  });
+
+  it('UC-TASK-10: with no ?status= every status is returned, and one status still works', async () => {
+    const owner = await newOwner();
+    const t = await oneOfEach(owner);
+    expect((await listIds(owner, '')).sort()).toEqual(Object.values(t).map((x) => x.id).sort());
+    expect(await listIds(owner, '?status=paused')).toEqual([t.paused.id]);
+  });
+
+  it('UC-TASK-10: giving the same status twice is the same as giving it once', async () => {
+    const owner = await newOwner();
+    const t = await oneOfEach(owner);
+    expect(await listIds(owner, '?status=queued&status=queued')).toEqual([t.queued.id]);
+    expect(await listIds(owner, '?status=queued&status=new&status=queued')).toEqual(await listIds(owner, '?status=new&status=queued'));
+  });
+
+  it('UC-TASK-10: an unknown or empty status value returns 400, even next to valid ones', async () => {
+    const owner = await newOwner();
+    for (const query of ['?status=done', '?status=', '?status=new&status=done', '?status=new&status=', '?status=new,queued']) {
+      const res = await request(ctx.app).get(`/api/v1/tasks${query}`).set(as(owner));
+      expect(res.status, query).toBe(400);
+    }
+  });
+
+  it('UC-TASK-16: with no status, dueBefore leaves completed tasks out', async () => {
+    const owner = await newOwner();
+    const due = '2020-01-01T00:00:00Z';
+    const open = await createTask(owner, { title: 'open', dueAt: due });
+    await createTask(owner, { title: 'done', dueAt: due, status: 'completed' });
+    expect(await listIds(owner, '?dueBefore=2021-01-01T00:00:00Z')).toEqual([open.id]);
+  });
+
+  it('UC-TASK-16: with several statuses and dueBefore, completed appears only when it is one of the statuses', async () => {
+    const owner = await newOwner();
+    const due = '2020-01-01T00:00:00Z';
+    const newTask = await createTask(owner, { title: 'n', dueAt: due, status: 'new' });
+    const queued = await createTask(owner, { title: 'q', dueAt: due, status: 'queued' });
+    const done = await createTask(owner, { title: 'c', dueAt: due, status: 'completed' });
+    await createTask(owner, { title: 'late', dueAt: '2999-01-01T00:00:00Z', status: 'new' });
+    await createTask(owner, { title: 'paused', dueAt: due, status: 'paused' });
+    const before = 'dueBefore=2021-01-01T00:00:00Z';
+    expect((await listIds(owner, `?status=new&status=queued&${before}`)).sort()).toEqual([newTask.id, queued.id].sort());
+    expect((await listIds(owner, `?status=new&status=completed&${before}`)).sort()).toEqual([newTask.id, done.id].sort());
+    expect(await listIds(owner, `?status=completed&${before}`)).toEqual([done.id]);
+  });
+
+  it('UC-TASK-19: following nextCursor with several statuses returns every match once, in order, with full pages', async () => {
+    const owner = await newOwner();
+    const made: Task[] = [];
+    for (let i = 0; i < 37; i++) made.push(await createTask(owner, { title: `t${i}`, status: TASK_STATUSES[i % 5]! }));
+    const wanted = made.filter((t) => t.status === 'new' || t.status === 'paused').map((t) => t.id).reverse();
+    const seen: string[] = [];
+    const sizes: number[] = [];
+    let cursor: string | null = null;
+    do {
+      const query = `?status=new&status=paused&limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`;
+      const res = await request(ctx.app).get(`/api/v1/tasks${query}`).set(as(owner));
+      expect(res.status).toBe(200);
+      seen.push(...(res.body.items as Task[]).map((t) => t.id));
+      sizes.push(res.body.items.length);
+      cursor = res.body.nextCursor as string | null;
+    } while (cursor);
+    expect(seen).toEqual(wanted);
+    expect(wanted.length).toBeGreaterThan(10);
+    expect(sizes.slice(0, -1).every((n) => n === 10)).toBe(true);
+  });
+
+  it('UC-TASK-19: statuses, dueBefore and a cursor work together', async () => {
+    const owner = await newOwner();
+    const due = '2020-01-01T00:00:00Z';
+    const made: Task[] = [];
+    for (let i = 0; i < 24; i++) {
+      made.push(await createTask(owner, { title: `t${i}`, status: i % 2 ? 'queued' : 'new', dueAt: i % 3 ? due : '2999-01-01T00:00:00Z' }));
+    }
+    const wanted = made.filter((t) => t.dueAt?.startsWith('2020')).map((t) => t.id).reverse();
+    const first = await request(ctx.app).get('/api/v1/tasks?status=new&status=queued&dueBefore=2021-01-01T00:00:00Z&limit=10').set(as(owner));
+    expect(first.body.items).toHaveLength(10);
+    const second = await request(ctx.app)
+      .get(`/api/v1/tasks?status=new&status=queued&dueBefore=2021-01-01T00:00:00Z&limit=10&cursor=${encodeURIComponent(first.body.nextCursor)}`)
+      .set(as(owner));
+    expect([...first.body.items, ...second.body.items].map((t: Task) => t.id)).toEqual(wanted);
+    expect(second.body.nextCursor).toBeNull();
+  });
+
+  it('UC-TASK-19: a cursor sent with different filters gives a correct list for the new filters', async () => {
+    const owner = await newOwner();
+    const made: Task[] = [];
+    for (let i = 0; i < 24; i++) made.push(await createTask(owner, { title: `t${i}`, status: i % 2 ? 'completed' : 'new' }));
+    const first = await request(ctx.app).get('/api/v1/tasks?status=new&limit=10').set(as(owner));
+    const cursor = first.body.nextCursor as string;
+    const res = await request(ctx.app).get(`/api/v1/tasks?status=completed&cursor=${encodeURIComponent(cursor)}`).set(as(owner));
+    expect(res.status).toBe(200);
+    const lastSeen = first.body.items.at(-1).id as string;
+    for (const t of res.body.items as Task[]) {
+      expect(t.status).toBe('completed');
+      expect(t.id < lastSeen).toBe(true);
+    }
+  });
+});
+
+describe('several statuses: edges', () => {
+  const ids = async (owner: string, query: string) => {
+    const res = await request(ctx.app).get(`/api/v1/tasks${query}`).set(as(owner));
+    expect(res.status, query).toBe(200);
+    return (res.body.items as Task[]).map((t) => t.id);
+  };
+
+  it('UC-TASK-10: all five statuses, and everything except completed, return the right tasks', async () => {
+    const owner = await newOwner();
+    const made: Record<string, Task> = {};
+    for (const status of TASK_STATUSES) made[status] = await createTask(owner, { title: status, status });
+    const everything = Object.values(made).map((t) => t.id).sort();
+    expect((await ids(owner, `?${TASK_STATUSES.map((x) => `status=${x}`).join('&')}`)).sort()).toEqual(everything);
+    const notDone = TASK_STATUSES.filter((x) => x !== 'completed');
+    expect((await ids(owner, `?${notDone.map((x) => `status=${x}`).join('&')}`)).sort()).toEqual(
+      notDone.map((x) => made[x]!.id).sort(),
+    );
+  });
+
+  it('UC-TASK-10: tasks in the trash are never listed, whatever the statuses', async () => {
+    const owner = await newOwner();
+    const live = await createTask(owner, { title: 'live', status: 'queued' });
+    const gone = await createTask(owner, { title: 'gone', status: 'queued' });
+    await request(ctx.app).delete(`/api/v1/tasks/${gone.id}`).set(as(owner));
+    expect(await ids(owner, '?status=queued&status=new')).toEqual([live.id]);
+  });
+
+  it('UC-TASK-16: dueBefore is strict (a task due exactly at X is not returned) and a task with no due date is never returned', async () => {
+    const owner = await newOwner();
+    const x = '2020-06-01T00:00:00Z';
+    const before = await createTask(owner, { title: 'before', dueAt: '2020-05-31T23:59:59Z', status: 'queued' });
+    await createTask(owner, { title: 'exact', dueAt: x, status: 'queued' });
+    await createTask(owner, { title: 'none', status: 'queued' });
+    expect(await ids(owner, `?dueBefore=${x}`)).toEqual([before.id]);
+    expect(await ids(owner, `?status=queued&status=new&dueBefore=${x}`)).toEqual([before.id]);
+  });
+
+  it('UC-TASK-19: exactly one page of matches has no nextCursor, and one more match gives one', async () => {
+    const owner = await newOwner();
+    for (let i = 0; i < 10; i++) await createTask(owner, { title: `m${i}`, status: i % 2 ? 'new' : 'queued' });
+    for (let i = 0; i < 5; i++) await createTask(owner, { title: `o${i}`, status: 'paused' });
+    const exact = await request(ctx.app).get('/api/v1/tasks?status=new&status=queued&limit=10').set(as(owner));
+    expect(exact.body.items).toHaveLength(10);
+    expect(exact.body.nextCursor).toBeNull();
+    await createTask(owner, { title: 'eleventh', status: 'queued' });
+    const more = await request(ctx.app).get('/api/v1/tasks?status=new&status=queued&limit=10').set(as(owner));
+    expect(more.body.items).toHaveLength(10);
+    expect(more.body.nextCursor).not.toBeNull();
+  });
+
+  it('UC-TASK-19: paging through 25 or more matches mixed with other tasks gives the same list as one big page', async () => {
+    const owner = await newOwner();
+    for (let i = 0; i < 60; i++) await createTask(owner, { title: `t${i}`, status: TASK_STATUSES[i % 5]! });
+    const unpaged = await ids(owner, '?status=queued&status=in_progress&status=completed&limit=100');
+    expect(unpaged).toHaveLength(36);
+    const paged: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const res = await request(ctx.app)
+        .get(`/api/v1/tasks?status=queued&status=in_progress&status=completed&limit=10${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`)
+        .set(as(owner));
+      paged.push(...(res.body.items as Task[]).map((t) => t.id));
+      cursor = res.body.nextCursor as string | null;
+    } while (cursor);
+    expect(paged).toEqual(unpaged);
+  });
+});

@@ -72,6 +72,37 @@ describe('cross-user access', () => {
     }
   });
 
+  it('UC-ISO-10: for every combination of statuses, with dueBefore, every limit and A\'s cursor, B sees only B\'s tasks', async () => {
+    const statuses = ['new', 'queued', 'in_progress', 'paused', 'completed'] as const;
+    const aIds = new Set<string>();
+    const bByStatus = new Map<string, string>();
+    for (const status of statuses) {
+      for (let i = 0; i < 6; i++) {
+        const made = (await app().post('/api/v1/tasks').set(as(A)).send({ title: status, status, dueAt: '2020-01-01T00:00:00Z' })).body as Task;
+        aIds.add(made.id);
+      }
+      const mine = (await app().post('/api/v1/tasks').set(as(B)).send({ title: status, status, dueAt: '2020-01-01T00:00:00Z' })).body as Task;
+      bByStatus.set(status, mine.id);
+    }
+    const aCursor = encodeURIComponent((await app().get('/api/v1/tasks?status=new&limit=10').set(as(A))).body.nextCursor ?? 'x');
+    for (let mask = 1; mask < 32; mask++) {
+      const picked = statuses.filter((_, i) => mask & (1 << i));
+      const filter = picked.map((s) => `status=${s}`).join('&');
+      for (const extra of ['', '&dueBefore=2999-01-01T00:00:00Z', '&limit=10', '&limit=100', `&cursor=${aCursor}`]) {
+        const url = `/api/v1/tasks?${filter}${extra}`;
+        const res = await app().get(url).set(as(B));
+        if (res.status === 400) continue;
+        expect(res.status, url).toBe(200);
+        for (const t of res.body.items as Task[]) expect(aIds.has(t.id), url).toBe(false);
+        if (extra === '' || extra === '&limit=100') {
+          expect((res.body.items as Task[]).map((t) => t.id).sort(), url).toEqual([...picked.map((s) => bByStatus.get(s)!), ...(picked.includes('new') ? [bLive.id] : [])].sort());
+        }
+      }
+    }
+    const trash = await app().get('/api/v1/trash?status=new&status=queued').set(as(B));
+    expect(trash.body.items).toEqual([]);
+  });
+
   it('UC-ISO-03: B emptying the trash does not remove A\'s trashed tasks', async () => {
     const res = await app().delete('/api/v1/trash').set(as(B));
     expect(res.body).toEqual({ deleted: 0 });

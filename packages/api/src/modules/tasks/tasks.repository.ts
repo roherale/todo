@@ -1,4 +1,4 @@
-import { and, desc, eq, isNotNull, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql, type SQL } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
 import type { Task, TaskStatus } from '@todo/shared';
 import type { Executor } from '../../common/db.js';
@@ -27,7 +27,8 @@ export interface TaskChanges {
 
 export interface ListFilter {
   trashed: boolean;
-  status?: TaskStatus;
+  /** Any of these statuses; none given means every status. */
+  statuses?: TaskStatus[];
   dueBefore?: Date;
   limit: number;
   /** Id of the last task of the previous page. */
@@ -142,9 +143,9 @@ export function createTasksRepository(db: NodePgDatabase) {
           and(
             eq(tasks.ownerId, ownerId),
             f.trashed ? isNotNull(tasks.deletedAt) : isNull(tasks.deletedAt),
-            f.status ? eq(tasks.status, f.status) : undefined,
+            f.statuses ? inArray(tasks.status, f.statuses) : undefined,
             f.dueBefore
-              ? and(lt(tasks.dueAt, f.dueBefore), f.status ? undefined : ne(tasks.status, 'completed'))
+              ? and(lt(tasks.dueAt, f.dueBefore), f.statuses ? undefined : ne(tasks.status, 'completed'))
               : undefined,
             f.after ? lt(tasks.id, f.after) : undefined,
           ),

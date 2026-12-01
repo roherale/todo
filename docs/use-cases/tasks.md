@@ -27,7 +27,7 @@
 
 | ID | Criterion |
 |---|---|
-| UC-TASK-10 | `GET /api/v1/tasks` returns only the caller's tasks that are **not** in the trash. `?status=` filters by status and may be repeated (`?status=new&status=queued`): a task matches if its status is any of the values given. Repeating the same value is the same as giving it once. An unknown value, or an empty `?status=`, returns `400`. With no `status` at all, tasks of every status are returned. `?dueBefore=` returns tasks with `dueAt` before that instant. |
+| UC-TASK-10 | `GET /api/v1/tasks` returns only the caller's tasks that are **not** in the trash. `?status=` filters by status and may be repeated (`?status=new&status=queued`): a task matches if its status is any of the values given. Repeating the same value is the same as giving it once. An unknown value, or an empty `?status=`, returns `400`. With no `status` and no `dueBefore`, tasks of every status are returned (with `dueBefore` and no `status`, UC-TASK-16 applies). `?dueBefore=` returns tasks with `dueAt` before that instant. |
 | UC-TASK-11 | The default order is **newest first**, by `id` descending. UUIDv7 is time-ordered, so this matches creation order. |
 | UC-TASK-12 | Pagination: `limit` must be one of `10`, `25`, `50` or `100`, and any other value returns `400`. If `limit` is left out, it uses the caller's profile `pageSize`, or `10` if that isn't set. The response includes a `nextCursor`, and following it returns every task exactly once, with no duplicates or gaps. |
 
