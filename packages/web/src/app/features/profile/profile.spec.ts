@@ -25,6 +25,15 @@ describe('ProfilePage', () => {
     expect((await screen.findByRole('option', { name: 'America/Mexico_City' })).getAttribute('aria-selected')).toBe('true');
   });
 
+  it('UC-WEB-08: the email field looks and behaves read-only: greyed out, explained, and typing changes nothing', async () => {
+    const { user } = await setup();
+    const email = screen.getByLabelText('Email') as HTMLInputElement;
+    expect(email.disabled).toBe(true);
+    expect(screen.getByText("Your email can't be changed.")).toBeTruthy();
+    await user.type(email, 'x@example.com');
+    expect(email.value).toBe(profile.email);
+  });
+
   it('UC-WEB-08: saving sends only displayName, avatarUrl and timezone, never the email', async () => {
     const { user } = await setup();
     const name = screen.getByLabelText('Display name');
