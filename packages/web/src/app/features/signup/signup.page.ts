@@ -11,6 +11,7 @@ import { BROWSER_LOCATION, BROWSER_TIMEZONE } from '../../core/browser';
   selector: 'app-signup-page',
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
   template: `
+    <div class="card">
     <h1>Create your profile</h1>
     @if (closed()) {
       <p role="alert">Sign-ups are closed. This email address is not on the list.</p>
@@ -34,9 +35,11 @@ import { BROWSER_LOCATION, BROWSER_TIMEZONE } from '../../core/browser';
         <button mat-flat-button type="submit">Sign up</button>
       </form>
     }
+    </div>
   `,
   styles: `
-    .form { display: flex; flex-direction: column; max-width: 420px; gap: 4px; }
+    .card { max-width: 480px; margin: 32px auto; padding: 8px 24px 24px; border: 1px solid var(--mat-sys-outline-variant); }
+    .form { display: flex; flex-direction: column; gap: 4px; }
     .error { color: var(--mat-sys-error); margin: 0; }
   `,
 })
