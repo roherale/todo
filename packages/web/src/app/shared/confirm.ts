@@ -9,7 +9,11 @@ export class Confirm {
 
   /** Resolves true only when the user confirms. Cancelling, Escape or clicking outside is false. */
   async ask(data: ConfirmData): Promise<boolean> {
-    const ref = this.dialog.open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, { data, width: '420px' });
+    const ref = this.dialog.open<ConfirmDialog, ConfirmData, boolean>(ConfirmDialog, {
+      data,
+      width: '420px',
+      panelClass: data.destructive ? 'todo-destructive' : undefined,
+    });
     return (await firstValueFrom(ref.afterClosed())) === true;
   }
 }

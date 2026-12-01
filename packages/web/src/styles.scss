@@ -109,3 +109,55 @@ h1 {
   letter-spacing: 0.04em;
   text-transform: uppercase;
 }
+
+// Keyboard focus: a visible 3px ring on every control, white on the navy bar.
+:root { --todo-focus: var(--mat-sys-primary); }
+@media (prefers-color-scheme: light) {
+  :root { --todo-focus: var(--todo-navy); }
+}
+:focus-visible {
+  outline: 3px solid var(--todo-focus);
+  outline-offset: 2px;
+}
+mat-toolbar :focus-visible {
+  outline-color: var(--todo-navy-ink);
+}
+
+// Dialogs: a square ruled coupon with a navy title band. Focus handling and
+// close behaviour are untouched.
+:root {
+  --mat-dialog-container-shape: 0;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-surface {
+  border: 1px solid var(--todo-navy);
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-title {
+  margin: 0;
+  padding: 14px 24px;
+  background: var(--todo-navy);
+  color: var(--todo-navy-ink);
+  font-family: var(--todo-font-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-title::before {
+  display: none;
+}
+.mat-mdc-dialog-container .mat-mdc-dialog-content {
+  padding-top: 20px;
+}
+// Permanent actions add a red frame; the words in the dialog say the same.
+.todo-destructive .mat-mdc-dialog-surface {
+  border: 3px solid var(--todo-red);
+}
+
+// No entrance or exit motion when it is asked for.
+@media (prefers-reduced-motion: reduce) {
+  .cdk-overlay-container *,
+  .cdk-overlay-container *::before,
+  .cdk-overlay-container *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

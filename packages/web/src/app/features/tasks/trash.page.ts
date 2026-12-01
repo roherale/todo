@@ -104,6 +104,7 @@ export class TrashPage implements OnInit {
       title: 'Delete permanently?',
       message: `"${task.title}" will be gone for good. This cannot be undone.`,
       confirmLabel: 'Delete permanently',
+      destructive: true,
     });
     if (ok) this.api.purge(task.id).subscribe(() => this.tasks.update((current) => current.filter((t) => t.id !== task.id)));
   }
@@ -113,6 +114,7 @@ export class TrashPage implements OnInit {
       title: 'Empty trash?',
       message: 'Every task in the trash will be deleted for good. This cannot be undone.',
       confirmLabel: 'Empty trash',
+      destructive: true,
     });
     if (ok) this.api.emptyTrash().subscribe(() => this.tasks.set([]));
   }
