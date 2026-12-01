@@ -1,2 +1,13 @@
 packages:
   - packages/*
+
+# Security fixes for development tools whose own releases still pin a vulnerable version.
+# Each override is limited to the one parent that pins it. Remove an entry once that parent
+# releases a version that allows the fixed one.
+overrides:
+  # drizzle-kit's legacy loader pins esbuild 0.18 (advisory: dev server answers any website).
+  '@esbuild-kit/core-utils>esbuild': 0.25.12
+  # The mutation-testing tool pins minimatch 10.x (denial of service, fixed in 11.0.1).
+  '@stryker-mutator/core>minimatch': ^11.0.1
+  # The mutation-testing tool's http client pins qs 6.15.1 (two denial-of-service advisories).
+  'typed-rest-client>qs': ^6.17.1
