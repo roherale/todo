@@ -66,7 +66,7 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
     </mat-dialog-actions>
   `,
   styles: `
-    .form { display: flex; flex-direction: column; gap: 4px; min-width: 340px; }
+    .form { display: flex; flex-direction: column; gap: 4px; min-width: min(340px, calc(100vw - 112px)); }
     .error { color: var(--mat-sys-error); }
   `,
 })
