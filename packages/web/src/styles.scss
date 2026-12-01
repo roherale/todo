@@ -1,15 +1,111 @@
 @use '@angular/material' as mat;
 
+// Fonts are served from the app itself; no request leaves for a font host.
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Archivo Narrow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/archivo-narrow-600-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo Narrow';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url('/fonts/archivo-narrow-600-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+// Coupon Book design tokens. Colours roles are fixed in DESIGN.md:
+// navy carries the shell, red marks overdue and the one primary action,
+// carbon purple marks task numbers and the completed state.
+:root {
+  --todo-navy: #14295c;
+  --todo-navy-ink: #ffffff;
+  --todo-red: #d2232a;
+  --todo-red-ink: #ffffff;
+  --todo-red-tint: #fbe3e4;
+  --todo-red-tint-ink: #8a1217;
+  --todo-carbon: #5b3a8c;
+  --todo-paper: #ffffff;
+  --todo-ink: #14295c;
+  --todo-ink-soft: #46506b;
+  --todo-rule: #14295c;
+  --todo-font-label: 'Archivo Narrow', 'Archivo', sans-serif;
+}
+
 html {
   color-scheme: light dark;
   @include mat.theme((
     color: mat.$azure-palette,
-    typography: Roboto,
+    typography: (
+      plain-family: 'Archivo',
+      brand-family: 'Archivo',
+      bold-weight: 800,
+      medium-weight: 600,
+      regular-weight: 400,
+    ),
     density: 0,
   ));
 }
 
+// Light scheme: the coupon colours. The dark counterpart is a separate
+// change set, so dark keeps the stock Material colours until then.
+@media (prefers-color-scheme: light) {
+  html {
+    --mat-sys-primary: var(--todo-red);
+    --mat-sys-on-primary: var(--todo-red-ink);
+    --mat-sys-primary-container: var(--todo-red-tint);
+    --mat-sys-on-primary-container: var(--todo-red-tint-ink);
+    --mat-sys-secondary: var(--todo-navy);
+    --mat-sys-on-secondary: var(--todo-navy-ink);
+    --mat-sys-tertiary: var(--todo-carbon);
+    --mat-sys-on-tertiary: #ffffff;
+    --mat-sys-error: var(--todo-red);
+    --mat-sys-on-error: var(--todo-red-ink);
+    --mat-sys-error-container: var(--todo-red-tint);
+    --mat-sys-on-error-container: var(--todo-red-tint-ink);
+    --mat-sys-surface: var(--todo-paper);
+    --mat-sys-background: var(--todo-paper);
+    --mat-sys-on-surface: var(--todo-ink);
+    --mat-sys-on-background: var(--todo-ink);
+    --mat-sys-on-surface-variant: var(--todo-ink-soft);
+    --mat-sys-outline: var(--todo-rule);
+    --mat-sys-outline-variant: #c4cadb;
+  }
+}
+
+// The bar is navy with a red rule under it in both schemes.
+html {
+  --mat-toolbar-container-background-color: var(--todo-navy);
+  --mat-toolbar-container-text-color: var(--todo-navy-ink);
+}
+
 body {
   margin: 0;
-  font-family: Roboto, 'Helvetica Neue', sans-serif;
+  font-family: 'Archivo', 'Helvetica Neue', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+h1 {
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
