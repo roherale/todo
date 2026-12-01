@@ -198,4 +198,70 @@ describe('TasksPage', () => {
     await view.fixture.whenStable();
     expect(screen.getByRole('combobox', { name: 'Page size' }).textContent).toContain('100');
   });
+  it('UC-WEB-05: several statuses can be selected and are sent as repeated status values', async () => {
+    const { user, view } = await setup([task()]);
+    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
+    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.getAll('status')?.join() === 'queued').flush({ items: [], nextCursor: null });
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    const req = http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.getAll('status')?.join() === 'queued,paused');
+    req.flush({ items: [task({ title: 'Either', status: 'paused' })], nextCursor: null });
+    await view.fixture.whenStable();
+    expect(await screen.findByText('Either')).toBeTruthy();
+  });
+
+  it('UC-WEB-05: Hide completed selects every status except completed', async () => {
+    const { user } = await setup([task()]);
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    const req = http().expectOne((r) => r.url === '/api/v1/tasks');
+    expect(req.request.params.getAll('status')).toEqual(['new', 'queued', 'in_progress', 'paused']);
+    req.flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-18: each row has a status dropdown labelled with the task number that sends only the status', async () => {
+    const row = task({ number: 7, title: 'Pay rent', status: 'new' });
+    const { user, view } = await setup([row]);
+    await user.click(screen.getByRole('combobox', { name: 'Status of #7 Pay rent' }));
+    await user.click(await screen.findByRole('option', { name: 'In progress' }));
+    const patch = await pending('PATCH', `/api/v1/tasks/${row.id}`);
+    expect(patch.request.body).toEqual({ status: 'in_progress' });
+    patch.flush({ ...row, status: 'in_progress' });
+    await view.fixture.whenStable();
+    expect(screen.getByText('Pay rent').closest('li')!.getAttribute('data-status')).toBe('in_progress');
+  });
+
+  it('UC-WEB-18: choosing the current status sends nothing', async () => {
+    const row = task({ number: 8, title: 'Same', status: 'queued' });
+    const { user } = await setup([row]);
+    await user.click(screen.getByRole('combobox', { name: 'Status of #8 Same' }));
+    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    http().expectNone((r) => r.method === 'PATCH');
+  });
+
+  it('UC-WEB-18: a row that no longer matches the status filter leaves the list and nothing refills it', async () => {
+    const stay = task({ number: 21, title: 'Stays', status: 'new' });
+    const leave = task({ number: 22, title: 'Leaves', status: 'new' });
+    const { user, view } = await setup([stay, leave]);
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [stay, leave], nextCursor: 'more' });
+    await view.fixture.whenStable();
+    await user.click(screen.getByRole('combobox', { name: 'Status of #22 Leaves' }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    (await pending('PATCH', `/api/v1/tasks/${leave.id}`)).flush({ ...leave, status: 'completed' });
+    await view.fixture.whenStable();
+    expect(screen.queryByText('Leaves')).toBeNull();
+    expect(screen.getByText('Stays')).toBeTruthy();
+    http().expectNone((r) => r.method === 'GET');
+  });
+
+  it('UC-WEB-18: a failed status change shows an error and the dropdown goes back to the old status', async () => {
+    const row = task({ number: 9, title: 'Fails', status: 'new' });
+    const { user, view } = await setup([row]);
+    await user.click(screen.getByRole('combobox', { name: 'Status of #9 Fails' }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    (await pending('PATCH', `/api/v1/tasks/${row.id}`)).flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('#9');
+    expect(screen.getByRole('combobox', { name: 'Status of #9 Fails' }).textContent).toContain('New');
+  });
 });

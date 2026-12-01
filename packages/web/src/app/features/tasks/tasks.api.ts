@@ -7,9 +7,10 @@ import { Observable } from 'rxjs';
 export class TasksApi {
   private readonly http = inject(HttpClient);
 
-  list(options: { limit: number; status?: TaskStatus | ''; cursor?: string | null }): Observable<TaskPage> {
+  list(options: { limit: number; statuses?: readonly TaskStatus[]; cursor?: string | null }): Observable<TaskPage> {
     let params = new HttpParams().set('limit', options.limit);
-    if (options.status) params = params.set('status', options.status);
+    // Several statuses go as repeated `status` values; none means every status.
+    for (const status of options.statuses ?? []) params = params.append('status', status);
     if (options.cursor) params = params.set('cursor', options.cursor);
     return this.http.get<TaskPage>('/api/v1/tasks', { params });
   }
