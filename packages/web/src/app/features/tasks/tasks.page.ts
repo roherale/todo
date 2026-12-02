@@ -290,6 +290,9 @@ export class TasksPage implements OnInit {
   }
 
   protected trash(task: Task): void {
-    this.api.trash(task.id).subscribe(() => this.tasks.update((current) => current.filter((t) => t.id !== task.id)));
+    this.api.trash(task.id).subscribe(() => {
+      this.tasks.update((current) => current.filter((t) => t.id !== task.id));
+      this.selection.remove(task.id);
+    });
   }
 }
