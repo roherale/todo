@@ -12,6 +12,9 @@ import { CreateTaskBodySchema, TASK_STATUSES, type CreateTaskBody, type Task } f
 import { dateInZone, instantInZone, timeInZone } from '../../shared/due';
 import { ISO_DATE_FORMATS, ProfileZoneDateAdapter, dayFromIso, isoFromDay } from './profile-date-adapter';
 
+/** Added to the dialog's panel so the global styles can size it: wide on desktop, full screen on a phone. */
+export const TASK_DIALOG_CLASS = 'todo-task-dialog';
+
 export interface TaskFormData {
   timeZone: string;
   task?: Task;

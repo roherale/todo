@@ -8,6 +8,7 @@ export function createTasksRouter(c: TasksController): Router {
   router.post('/tasks/bulk/trash', c.trashMany);
   router.post('/tasks/bulk/restore', c.restoreMany);
   router.post('/tasks/bulk/purge', c.purgeMany);
+  router.post('/tasks/bulk/status', c.setStatusMany);
   router.post('/tasks', c.create);
   router.get('/tasks', c.list);
   router.get('/tasks/:ref', c.get);

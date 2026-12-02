@@ -269,4 +269,13 @@ describe('TrashPage', () => {
     expect(screen.getByRole('region', { name: 'Actions for the selected tasks' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Set status for the selected tasks' })).toBeNull();
   });
+
+  it('UC-WEB-22: a confirmation dialog stays the small one, without the task dialog class', async () => {
+    const { user } = await setup([task({ title: 'Doomed' })]);
+    await user.click(screen.getByRole('button', { name: 'Delete permanently' }));
+    await screen.findByRole('dialog');
+    const pane = document.querySelector('.cdk-overlay-pane') as HTMLElement;
+    expect(pane.classList.contains('todo-task-dialog')).toBe(false);
+    expect(pane.style.width).not.toBe('640px');
+  });
 });

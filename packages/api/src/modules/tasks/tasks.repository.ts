@@ -144,6 +144,17 @@ export function createTasksRepository(db: NodePgDatabase) {
       await executor.delete(tasks).where(and(eq(tasks.ownerId, ownerId), inArray(tasks.id, ids), isNotNull(tasks.deletedAt)));
     },
 
+    /**
+     * Gives the tasks a status, following UC-TASK-17: `completedAt` is set when it becomes `completed` and cleared
+     * otherwise. A task that already has the status is not touched, so it keeps its `updatedAt` and `completedAt`.
+     */
+    async setStatusMany(ownerId: string, ids: string[], status: TaskStatus, at: Date, executor: Executor): Promise<void> {
+      await executor
+        .update(tasks)
+        .set({ status, completedAt: status === 'completed' ? at : null, updatedAt: at })
+        .where(and(eq(tasks.ownerId, ownerId), inArray(tasks.id, ids), ne(tasks.status, status)));
+    },
+
     async emptyTrash(ownerId: string): Promise<number> {
       const rows = await db
         .delete(tasks)
