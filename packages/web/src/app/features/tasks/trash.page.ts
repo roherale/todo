@@ -126,8 +126,6 @@ export class TrashPage implements OnInit {
     this.api.listTrash({ limit: this.limit() }).subscribe((page) => {
       this.tasks.set(page.items);
       this.pageStart.set(0);
-      const listed = new Set(page.items.map((t) => t.id));
-      this.selection.set(this.selection.ids().filter((id) => listed.has(id)));
       this.nextCursor.set(page.nextCursor);
       this.loaded.set(true);
     });
