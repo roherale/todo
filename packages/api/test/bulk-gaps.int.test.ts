@@ -97,3 +97,18 @@ describe('bulk requests lock the tasks they name', () => {
     }
   });
 });
+
+describe('a request body that is not valid JSON', () => {
+  it('UC-TASK-06: on other endpoints too it returns 400, not an internal error, and changes nothing', async () => {
+    const owner = await createUser(ctx.database);
+    const task = await createTask(owner, 'untouched');
+    const headers = { ...bearer(owner), 'content-type': 'application/json' };
+    const created = await app().post('/api/v1/tasks').set(headers).send('{"title": ');
+    expect(created.status).toBe(400);
+    const patched = await app().patch(`/api/v1/tasks/${task.id}`).set(headers).send('{"status": }');
+    expect(patched.status).toBe(400);
+    const list = await app().get('/api/v1/tasks').set(bearer(owner));
+    expect((list.body.items as Task[]).map((t) => t.title)).toEqual(['untouched']);
+    expect((await read(owner, task.id)).status).toBe(task.status);
+  });
+});
