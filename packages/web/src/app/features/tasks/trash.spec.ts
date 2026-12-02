@@ -103,4 +103,162 @@ describe('TrashPage', () => {
     expect(screen.getByText('First')).toBeTruthy();
     expect(screen.getByText('Second')).toBeTruthy();
   });
+  const pick = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
+
+  it('UC-WEB-15: rows have labelled checkboxes and Restore sends one bulk restore request', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Restore' }));
+    const req = http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore');
+    expect(req.request.body).toEqual({ refs: [a.id, b.id] });
+    req.flush({ restored: 2 });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/trash').flush({ items: [], nextCursor: null });
+    await view.fixture.whenStable();
+    expect(screen.queryByText('Alpha')).toBeNull();
+  });
+
+  it('UC-WEB-16: bulk Delete permanently shows the count, and cancelling sends no request', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('2 tasks will be gone for good');
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    none();
+  });
+
+  it('UC-WEB-16: confirming bulk Delete permanently sends one purge request', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog.textContent).toContain('1 task will be gone for good');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    const req = await waitFor(() => http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/purge'));
+    expect(req.request.body).toEqual({ refs: [a.id] });
+    req.flush({ deleted: 1 });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/trash').flush({ items: [], nextCursor: null });
+    await view.fixture.whenStable();
+  });
+
+  it('UC-WEB-17: a failed bulk restore shows an error, keeps the selection and does not reload', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Restore' }));
+    http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore').flush({}, { status: 409, statusText: 'Conflict' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    http().expectNone((r) => r.method === 'GET');
+  });
+
+  it('UC-WEB-13: with every row on the page selected, select-all is checked and not indeterminate', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select #${b.number} Beta`));
+    const all = pick('Select all voided tasks on this page');
+    expect(all.checked).toBe(true);
+    expect(all.indeterminate).toBe(false);
+    expect(all.getAttribute('aria-checked')).not.toBe('mixed');
+  });
+
+  it('UC-WEB-13: unticking select-all clears the selection of the page', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    await user.click(pick('Select all voided tasks on this page'));
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
+    expect(pick(`Select #${b.number} Beta`).checked).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
+  });
+
+  it('UC-WEB-14: Clear empties the selection and hides the bar', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Clear selection' }));
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
+    expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
+  });
+
+  it('UC-WEB-17: loading the next page clears the selection and select-all covers only that page', async () => {
+    const a = task({ title: 'Page one' });
+    const b = task({ title: 'Page two' });
+    const { user, view } = await setup([a], 'next');
+    await user.click(pick(`Select #${a.number} Page one`));
+    await user.click(screen.getByRole('button', { name: 'Load more' }));
+    http().expectOne((r) => r.url === '/api/v1/trash' && r.params.get('cursor') === 'next').flush({ items: [b], nextCursor: null });
+    await view.fixture.whenStable();
+    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+    await user.click(pick('Select all voided tasks on this page'));
+    expect(pick(`Select #${b.number} Page two`).checked).toBe(true);
+    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+  });
+
+  it('UC-WEB-17: restoring a single selected task also takes it out of the selection', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    await user.click(within(screen.getByTestId(`task-${a.number}`)).getByRole('button', { name: 'Restore' }));
+    http().expectOne((r) => r.method === 'POST' && r.url === `/api/v1/tasks/${a.id}/restore`).flush(a);
+    await view.fixture.whenStable();
+    expect(screen.getByRole('status').textContent).toContain('1 selected');
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    await user.click(within(bar).getByRole('button', { name: 'Restore' }));
+    expect(http().expectOne((r) => r.url === '/api/v1/tasks/bulk/restore').request.body).toEqual({ refs: [b.id] });
+  });
+
+  it('UC-WEB-17: deleting a single selected task permanently also takes it out of the selection', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all voided tasks on this page'));
+    await user.click(within(screen.getByTestId(`task-${a.number}`)).getByRole('button', { name: 'Delete permanently' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Delete permanently' }));
+    const req = await waitFor(() => http().expectOne((r) => r.method === 'DELETE' && r.url === `/api/v1/tasks/${a.id}`));
+    req.flush(null, { status: 204, statusText: 'No Content' });
+    await view.fixture.whenStable();
+    expect(screen.getByRole('status').textContent).toContain('1 selected');
+  });
+
+  it('UC-WEB-17: Empty trash also empties the selection', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('button', { name: 'Empty trash' }));
+    const dialog = await screen.findByRole('dialog');
+    await user.click(within(dialog).getByRole('button', { name: 'Empty trash' }));
+    const req = await waitFor(() => http().expectOne((r) => r.method === 'DELETE' && r.url === '/api/v1/trash'));
+    req.flush({ deleted: 1 });
+    await view.fixture.whenStable();
+    expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
+  });
+
+  it('UC-WEB-13: with only some rows selected, select-all is indeterminate and not checked', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const all = pick('Select all voided tasks on this page');
+    expect(all.indeterminate).toBe(true);
+    expect(all.checked).toBe(false);
+  });
 });
