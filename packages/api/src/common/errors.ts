@@ -41,6 +41,10 @@ export function createErrorHandler(logger: Logger): ErrorRequestHandler {
       sendProblem(res, err.status, err.title, err.detail, err.options);
       return;
     }
+    // A body the JSON parser refused (broken JSON, or a bare string or number) is the caller's mistake, not ours.
+    const type = (err as { type?: unknown } | null)?.type;
+    if (type === 'entity.parse.failed') return sendProblem(res, 400, 'Bad Request', 'body: not a valid JSON object');
+    if (type === 'entity.too.large') return sendProblem(res, 413, 'Payload Too Large');
     // Details go to the logs only; the body stays generic.
     logger.error({ err, requestId: res.locals['requestId'] }, 'unhandled error');
     sendProblem(res, 500, 'Internal Server Error');
