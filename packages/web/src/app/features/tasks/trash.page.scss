@@ -30,7 +30,7 @@ li::before {
 .purge { margin-left: 16px; --mat-button-outlined-label-text-color: var(--mat-sys-error); --mat-button-outlined-outline-color: var(--mat-sys-error); }
 // Inside the navy bar the red is lifted so the label and outline keep their contrast.
 app-bulk-bar .purge.purge { --mat-button-outlined-label-text-color: #ffb3b6; --mat-button-outlined-outline-color: #ffb3b6; }
-@media (min-width: 641px) and (max-width: 1039px) {
+@media (min-width: 641px) and (max-width: 959px) {
   li {
     grid-template-columns: 40px 64px auto minmax(0, 1fr) auto auto;
     grid-template-areas: 'pick number void title title title' '. . due due restore purge';

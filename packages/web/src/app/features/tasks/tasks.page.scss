@@ -39,7 +39,7 @@ li[data-status='completed'] .title { color: var(--mat-sys-on-surface-variant); }
 li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
 .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
 // Between a phone and a full desktop row the title and the two buttons take the first line, and the status and due date the next.
-@media (min-width: 641px) and (max-width: 1039px) {
+@media (min-width: 641px) and (max-width: 959px) {
   li {
     grid-template-columns: 40px 64px 170px minmax(0, 1fr) auto auto;
     grid-template-areas: 'pick number title title edit trash' '. . status due due due';
