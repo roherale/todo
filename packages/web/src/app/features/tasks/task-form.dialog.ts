@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
@@ -54,10 +54,23 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Due date ({{ data.timeZone }})</mat-label>
-        <input matInput name="dueDate" placeholder="YYYY-MM-DD" [matDatepicker]="picker" [ngModel]="dueDay()" (ngModelChange)="setDueDay($event)" />
+        <input
+          #dueInput
+          matInput
+          name="dueDate"
+          placeholder="YYYY-MM-DD"
+          [matDatepicker]="picker"
+          [ngModel]="dueDay()"
+          (ngModelChange)="setDueDay($event)"
+          [attr.aria-invalid]="dueError() ? 'true' : null"
+          [attr.aria-describedby]="dueError() ? 'due-error' : null"
+        />
         <mat-datepicker-toggle matIconSuffix [for]="picker" />
         <mat-datepicker #picker />
       </mat-form-field>
+      @if (dueError()) {
+        <p id="due-error" class="error" role="alert">{{ dueError() }}</p>
+      }
       <mat-checkbox name="allDay" [checked]="allDay()" (change)="allDay.set($event.checked)">All day</mat-checkbox>
       @if (!allDay()) {
         <mat-form-field appearance="outline">
@@ -94,12 +107,21 @@ export class TaskFormDialog {
   protected readonly allDay = signal(this.data.task?.dueAllDay ?? false);
   protected readonly dueTime = signal(this.data.task?.dueAt && !this.data.task.dueAllDay ? timeInZone(this.data.task.dueAt, this.data.timeZone) : '09:00');
   protected readonly error = signal('');
+  protected readonly dueError = signal('');
+  private readonly dueInput = viewChild.required<ElementRef<HTMLInputElement>>('dueInput');
 
   protected setDueDay(day: Date | null): void {
     this.dueDate.set(day ? isoFromDay(day) : '');
+    this.dueError.set('');
   }
 
   protected save(): void {
+    // Text that is not a real date must not be dropped silently: keep the form open and say so.
+    const typed = this.dueInput().nativeElement.value.trim();
+    if (typed && !dayFromIso(typed)) {
+      this.dueError.set('Due date: enter a real date as YYYY-MM-DD, or clear the field.');
+      return;
+    }
     const date = this.dueDate();
     const body: Record<string, unknown> = {
       title: this.title(),

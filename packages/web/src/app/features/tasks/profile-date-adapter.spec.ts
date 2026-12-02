@@ -41,4 +41,10 @@ describe('ProfileZoneDateAdapter', () => {
     expect(a.format(day, { year: 'numeric', month: 'long', day: 'numeric' })).toContain('2026');
     expect(a.format(day, { year: 'numeric', month: 'long', day: 'numeric' })).not.toBe('2026-11-28');
   });
+
+  it('UC-WEB-19: text with anything around the date, or a short year, is invalid; surrounding spaces are allowed', () => {
+    const a = adapter('Europe/Madrid');
+    for (const text of ['x2026-11-28', '2026-11-28abc', '26-11-28']) expect(a.isValid(a.parse(text)!)).toBe(false);
+    expect(isoFromDay(a.parse(' 2026-11-28 ')!)).toBe('2026-11-28');
+  });
 });

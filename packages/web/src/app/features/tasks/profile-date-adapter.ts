@@ -1,4 +1,4 @@
-import { inject } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { MAT_DIALOG_DATA } from '@angular/material/dialog';
 import { MAT_NATIVE_DATE_FORMATS, NativeDateAdapter, type MatDateFormats } from '@angular/material/core';
 import { dateInZone } from '../../shared/due';
@@ -31,6 +31,7 @@ export function isoFromDay(date: Date): string {
  * A calendar of plain days: the date picker shows and returns calendar days, and "today" is the day it
  * is in the profile timezone, which is not always the day it is in the browser's.
  */
+@Injectable()
 export class ProfileZoneDateAdapter extends NativeDateAdapter {
   private readonly timeZone = inject<{ timeZone: string }>(MAT_DIALOG_DATA).timeZone;
 
