@@ -1,6 +1,6 @@
 # UC-TASK: creating, reading, updating and listing tasks
 
-**Status:** Approved (2026-11-26). Changes and additions from the owner feedback batch approved 2026-12-01.
+**Status:** Approved (2026-11-26). Changes and additions from the owner feedback batch approved 2026-12-01. Rows marked **[Draft]** are proposed additions that the owner has not approved yet: no code is written for them until they are.
 
 ## Create
 
@@ -40,3 +40,14 @@
 | UC-TASK-15 | `dueAt: null` clears the due date and sets `dueAllDay` to `false`. |
 | UC-TASK-16 | A task counts as overdue when `dueAt < now` and `status != completed`. `?dueBefore=X` returns tasks with `dueAt < X`. If no `?status=` is given, completed tasks are excluded. If one or more `?status=` values are given, the status filter alone decides which statuses can appear, so completed tasks appear only when `completed` is one of the values. Examples: `?status=completed&dueBefore=X` lists completed tasks due before X; `?status=new&status=completed&dueBefore=X` lists new and completed tasks due before X; `?status=new&status=queued&dueBefore=X` lists new and queued tasks due before X. |
 | UC-TASK-19 | Pagination (UC-TASK-12) works with several statuses and with `dueBefore` together: the filter is applied before the page is cut, so following `nextCursor` returns every matching task exactly once, in the same order, with no duplicates or gaps, and a page is full whenever more matches remain. A cursor taken from a list with one set of filters and sent with different filters returns either `400` or a correct list for the new filters, never another user's tasks. |
+
+## Changing the status of several tasks at once (web only for now)
+
+One endpoint changes the status of a list of tasks in one request. It follows the same rules as the other bulk endpoints (UC-TRASH-13 to UC-TRASH-20). It exists for the web app: the command line tool and the MCP tools are unchanged.
+
+| ID | Criterion |
+|---|---|
+| UC-TASK-20 | **[Draft]** `POST /api/v1/tasks/bulk/status` takes the body `{ "refs": ["<task uuid>", ...], "status": "<status>" }`. `refs` follows UC-TRASH-13 (1 to 100 task UUIDs, numbers not accepted) and `status` is one of `new`, `queued`, `in_progress`, `paused`, `completed`. An empty or too long list, a ref that isn't a UUID, a missing or unknown `status`, a missing `refs`, or any other field in the body returns `400` and changes nothing. Success returns `200` and `{ "updated": <n> }`, where n is the number of distinct tasks named. |
+| UC-TASK-21 | **[Draft]** The request is all-or-nothing, in one database transaction (UC-TRASH-14), and needs the same session and CSRF rules as other changing requests (UC-AUTH-10). If any ref isn't found or isn't the caller's task, it returns `404` (UC-ISO-01) and nothing changes, including the caller's own tasks named in the same request. If any named task is in the trash, it returns `409` (UC-TRASH-06) and nothing changes; `404` is decided before `409`. A ref listed more than once counts once (UC-TRASH-19). |
+| UC-TASK-22 | **[Draft]** Each named task follows UC-TASK-17 and UC-TASK-09: setting `completed` sets `completedAt` to the current time, and leaving `completed` clears it. A task that already has the requested status is left unchanged, keeps its `updatedAt` and `completedAt`, and still counts in `updated`. For every other named task, `updatedAt` changes and no field other than `status`, `completedAt` and `updatedAt` changes. |
+| UC-TASK-23 | **[Draft]** The endpoint accepts only a web session (cookie). With a CLI or MCP Bearer token it returns `403` and changes nothing, as in UC-TRASH-20. The business rules live in the service; the controller only reads the body and calls it. |
