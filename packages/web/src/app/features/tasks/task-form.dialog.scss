@@ -1,2 +1,8 @@
-.form { display: flex; flex-direction: column; gap: 4px; min-width: min(340px, calc(100vw - 112px)); }
+.form { display: flex; flex-direction: column; gap: 4px; }
 .error { color: var(--mat-sys-error); }
+// Due date and time sit side by side; on a phone, or once "All day" hides the time, they take a row each.
+.when { display: grid; grid-template-columns: 3fr 2fr; gap: 0 16px; }
+.when.single { grid-template-columns: 1fr; }
+@media (max-width: 640px) {
+  .when { grid-template-columns: 1fr; }
+}
