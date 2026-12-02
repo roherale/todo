@@ -13,5 +13,7 @@ import { MatButtonModule } from '@angular/material/button';
 })
 export class BulkBar {
   readonly count = input.required<number>();
+  /** What was just done, announced in place of the count until the selection changes. */
+  readonly announcement = input<string>('');
   readonly cleared = output<void>();
 }

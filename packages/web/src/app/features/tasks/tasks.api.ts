@@ -56,4 +56,8 @@ export class TasksApi {
   bulkPurge(refs: readonly string[]): Observable<{ deleted: number }> {
     return this.http.post<{ deleted: number }>('/api/v1/tasks/bulk/purge', { refs });
   }
+
+  bulkStatus(refs: readonly string[], status: TaskStatus): Observable<{ updated: number }> {
+    return this.http.post<{ updated: number }>('/api/v1/tasks/bulk/status', { refs, status });
+  }
 }

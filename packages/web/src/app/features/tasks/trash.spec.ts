@@ -261,4 +261,12 @@ describe('TrashPage', () => {
     expect(all.indeterminate).toBe(true);
     expect(all.checked).toBe(false);
   });
+
+  it('UC-WEB-20: the trash page has no Set status select, even with rows selected', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    expect(screen.getByRole('region', { name: 'Actions for the selected tasks' })).toBeTruthy();
+    expect(screen.queryByRole('combobox', { name: 'Set status for the selected tasks' })).toBeNull();
+  });
 });
