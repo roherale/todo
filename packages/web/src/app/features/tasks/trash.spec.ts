@@ -251,4 +251,14 @@ describe('TrashPage', () => {
     await view.fixture.whenStable();
     expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
   });
+
+  it('UC-WEB-13: with only some rows selected, select-all is indeterminate and not checked', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user } = await setup([a, b]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const all = pick('Select all voided tasks on this page');
+    expect(all.indeterminate).toBe(true);
+    expect(all.checked).toBe(false);
+  });
 });
