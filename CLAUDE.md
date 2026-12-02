@@ -18,6 +18,7 @@ Read [`docs/use-cases/`](docs/use-cases/) before writing or changing behaviour. 
 
 ## Architecture guardrails
 
+- Angular components always keep their template and styles in separate files (`.html`, `.scss`) next to the `.ts` file.
 - Business rules live only in `*.service.ts`. REST controllers and MCP tools both call the service and never duplicate its logic.
 - Services and repositories never import `express`. Modules import each other only through their `index.ts`.
 - Every repository method takes `ownerId` and filters on it. Another user's resources return `404`.

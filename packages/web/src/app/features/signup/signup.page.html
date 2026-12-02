@@ -1,0 +1,25 @@
+<div class="card">
+<h1>Create your profile</h1>
+@if (closed()) {
+  <p role="alert">Sign-ups are closed. This email address is not on the list.</p>
+} @else {
+  <form class="form" (ngSubmit)="submit()">
+    <mat-form-field appearance="outline">
+      <mat-label>Display name</mat-label>
+      <input matInput name="displayName" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Timezone</mat-label>
+      <input matInput name="timezone" [ngModel]="timezone()" (ngModelChange)="timezone.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Avatar URL (optional)</mat-label>
+      <input matInput name="avatarUrl" [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" />
+    </mat-form-field>
+    @for (e of errors(); track e) {
+      <p class="error" role="alert">{{ e }}</p>
+    }
+    <button mat-flat-button type="submit">Sign up</button>
+  </form>
+}
+</div>

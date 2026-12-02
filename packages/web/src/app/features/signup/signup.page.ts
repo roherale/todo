@@ -10,38 +10,8 @@ import { BROWSER_LOCATION, BROWSER_TIMEZONE } from '../../core/browser';
 @Component({
   selector: 'app-signup-page',
   imports: [FormsModule, MatButtonModule, MatFormFieldModule, MatInputModule],
-  template: `
-    <div class="card">
-    <h1>Create your profile</h1>
-    @if (closed()) {
-      <p role="alert">Sign-ups are closed. This email address is not on the list.</p>
-    } @else {
-      <form class="form" (ngSubmit)="submit()">
-        <mat-form-field appearance="outline">
-          <mat-label>Display name</mat-label>
-          <input matInput name="displayName" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Timezone</mat-label>
-          <input matInput name="timezone" [ngModel]="timezone()" (ngModelChange)="timezone.set($event)" />
-        </mat-form-field>
-        <mat-form-field appearance="outline">
-          <mat-label>Avatar URL (optional)</mat-label>
-          <input matInput name="avatarUrl" [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" />
-        </mat-form-field>
-        @for (e of errors(); track e) {
-          <p class="error" role="alert">{{ e }}</p>
-        }
-        <button mat-flat-button type="submit">Sign up</button>
-      </form>
-    }
-    </div>
-  `,
-  styles: `
-    .card { max-width: 480px; margin: 32px auto; padding: 8px 24px 24px; border: 1px solid var(--mat-sys-outline-variant); }
-    .form { display: flex; flex-direction: column; gap: 4px; }
-    .error { color: var(--mat-sys-error); margin: 0; }
-  `,
+  templateUrl: './signup.page.html',
+  styleUrl: './signup.page.scss',
 })
 export class SignupPage implements OnInit {
   private readonly http = inject(HttpClient);
