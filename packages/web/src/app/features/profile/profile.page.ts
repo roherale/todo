@@ -24,11 +24,14 @@ const ZONES: string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
       <section class="box">
       <app-avatar class="big" [src]="avatarUrl() || null" [name]="displayName()" />
       <form class="form" (ngSubmit)="save()">
-        <mat-form-field appearance="outline">
-          <mat-label>Email</mat-label>
-          <input matInput name="email" [value]="p.email" readonly disabled aria-describedby="email-hint" />
-          <mat-hint id="email-hint">Your email can't be changed.</mat-hint>
-        </mat-form-field>
+        <div class="fixed">
+          <div class="fixed-head">
+            <label for="email">Email</label>
+            <span class="tag">Read only</span>
+          </div>
+          <input id="email" name="email" [value]="p.email" readonly disabled aria-describedby="email-hint" />
+          <p id="email-hint">Your email can't be changed.</p>
+        </div>
         <mat-form-field appearance="outline">
           <mat-label>Display name</mat-label>
           <input matInput name="displayName" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" />
@@ -66,6 +69,12 @@ const ZONES: string[] = ['UTC', ...Intl.supportedValuesOf('timeZone')];
     .box { margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--mat-sys-outline-variant); max-width: 640px; }
     .box h2 { margin: 0 0 12px; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; }
     app-avatar.big { width: 64px; height: 64px; font-size: 22px; margin-bottom: 12px; }
+    .fixed { margin-bottom: 16px; padding: 8px 12px 4px; border: 1px dashed var(--mat-sys-outline); }
+    .fixed-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .fixed label { font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
+    .tag { padding: 0 6px; border: 1px solid var(--mat-sys-on-surface-variant); color: var(--mat-sys-on-surface-variant); font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 0.75rem; letter-spacing: 0.12em; text-transform: uppercase; }
+    .fixed input { width: 100%; box-sizing: border-box; padding: 4px 0; border: 0; background: transparent; font: inherit; font-weight: 600; color: var(--mat-sys-on-surface); -webkit-text-fill-color: var(--mat-sys-on-surface); opacity: 1; cursor: default; }
+    .fixed p { margin: 0 0 4px; font-size: 0.8125rem; color: var(--mat-sys-on-surface-variant); }
     .danger { border-color: var(--mat-sys-error); }
     .delete { --mat-button-outlined-label-text-color: var(--mat-sys-error); --mat-button-outlined-outline-color: var(--mat-sys-error); }
   `,

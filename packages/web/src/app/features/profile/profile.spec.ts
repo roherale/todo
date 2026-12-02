@@ -136,4 +136,11 @@ describe('ProfilePage', () => {
     await setup({ avatarUrl: null });
     expect(screen.getByText('AL')).toBeTruthy();
   });
+  it('UC-WEB-08: the email is shown as a plain value marked "Read only", not as an editable field', async () => {
+    await setup();
+    expect(screen.getByText('Read only')).toBeTruthy();
+    const email = screen.getByLabelText('Email') as HTMLInputElement;
+    expect(email.closest('mat-form-field')).toBeNull();
+    expect(email.value).toBe(profile.email);
+  });
 });

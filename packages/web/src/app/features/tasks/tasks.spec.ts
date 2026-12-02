@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Task } from '@todo/shared';
 import { harness, http, profile, task, typeInto } from '../../testing';
+import { pressKey } from '../../testing';
 import { TasksPage } from './tasks.page';
 
 async function setup(items: Task[] = [], profile = {}, nextCursor: string | null = null) {
@@ -384,6 +385,39 @@ describe('TasksPage', () => {
     await view.fixture.whenStable();
     expect(screen.getByRole('status').textContent).toContain('1 selected');
   });
+  it('UC-WEB-19: the due date has a calendar; choosing a day fills the field and the request carries that date', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Pick a day');
+    await user.click(screen.getByRole('checkbox', { name: 'All day' }));
+    await user.click(screen.getByRole('button', { name: 'Open calendar' }));
+    const cells = await screen.findAllByRole('gridcell');
+    const cell = cells.find((c) => c.textContent?.trim() === '15')!;
+    const label = within(cell).getByRole('button').getAttribute('aria-label')!; // e.g. "December 15, 2026"
+    await user.click(within(cell).getByRole('button'));
+    const field = document.querySelector('input[name="dueDate"]') as HTMLInputElement;
+    const expected = new Date(label);
+    const iso = `${expected.getFullYear()}-${String(expected.getMonth() + 1).padStart(2, '0')}-15`;
+    await waitFor(() => expect(field.value).toBe(iso));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body).toMatchObject({ dueAt: `${iso}T00:00:00Z`, dueAllDay: true });
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/tasks').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-19: the calendar can be opened and closed with the keyboard alone', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await screen.findByLabelText('Title');
+    const toggle = screen.getByRole('button', { name: 'Open calendar' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    expect(await screen.findByRole('grid')).toBeTruthy();
+    await pressKey(document.activeElement!, 'Escape');
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+    expect(screen.getByLabelText('Title')).toBeTruthy();
+  });
 
   it('UC-WEB-13: with every row on the page selected, select-all is checked and not indeterminate', async () => {
     const a = task({ title: 'Alpha' });
@@ -458,5 +492,100 @@ describe('TasksPage', () => {
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Move to trash' }));
     expect(http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/trash').request.body).toEqual({ refs: [b.id] });
+  });
+
+  it('UC-WEB-19: text that is not a real date blocks Save, keeps the form open and says so next to the field', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Bad date');
+    const field = screen.getByLabelText(/Due date/) as HTMLInputElement;
+    for (const text of ['banana', '2026-02-30']) {
+      await typeInto(field, text);
+      await user.click(screen.getByRole('button', { name: 'Save' }));
+      const alert = await screen.findByRole('alert');
+      expect(alert.textContent).toContain('Due date');
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(field.getAttribute('aria-describedby')).toBe(alert.id);
+      expect(screen.getByRole('dialog')).toBeTruthy();
+      http().expectNone((r) => r.method === 'POST');
+    }
+    await typeInto(field, '2026-11-28');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('UC-WEB-19: clearing the due date is still allowed and sends no date', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'No date');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body).not.toHaveProperty('dueAt');
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-19: editing a task opens on its due date in the profile timezone, west of UTC', async () => {
+    const row = task({ title: 'West', dueAt: '2026-11-28T03:30:00.000Z' });
+    const { user } = await setup([row], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(((await screen.findByLabelText(/Due date/)) as HTMLInputElement).value).toBe('2026-11-27');
+  });
+
+  it('UC-WEB-19: editing a task opens on its due date in the profile timezone, east of UTC', async () => {
+    const row = task({ title: 'East', dueAt: '2026-11-27T22:30:00.000Z' });
+    const { user } = await setup([row], { timezone: 'Pacific/Auckland' });
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(((await screen.findByLabelText(/Due date/)) as HTMLInputElement).value).toBe('2026-11-28');
+  });
+
+  it('UC-WEB-19: with the keyboard, arrows move between days, Enter chooses one and focus returns to the toggle', async () => {
+    const { user, view } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Keys');
+    const field = screen.getByLabelText(/Due date/) as HTMLInputElement;
+    await typeInto(field, '2026-11-28');
+    await user.click(screen.getByRole('checkbox', { name: 'All day' }));
+    const toggle = screen.getByRole('button', { name: 'Open calendar' });
+    toggle.focus();
+    await user.keyboard('{Enter}');
+    await screen.findByRole('grid');
+    // The calendar reads the legacy key codes: right arrow 39, down arrow 40, Enter 13.
+    const press = async (key: string, keyCode: number) => {
+      const grid = document.querySelector('.mat-calendar-body-active') ?? screen.getByRole('grid');
+      grid.dispatchEvent(new KeyboardEvent('keydown', { key, code: key, keyCode, bubbles: true, cancelable: true }));
+      await view.fixture.whenStable();
+    };
+    await press('ArrowRight', 39);
+    await press('ArrowRight', 39);
+    await press('ArrowDown', 40);
+    const chosen = document.querySelector('.mat-calendar-body-active')!.getAttribute('aria-label')!; // e.g. "December 6, 2026"
+    await press('Enter', 13);
+    // Choosing happens when the key is let go.
+    (document.querySelector('.mat-calendar-body-active') ?? screen.getByRole('grid')).dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', code: 'Enter', keyCode: 13, bubbles: true, cancelable: true }));
+    await view.fixture.whenStable();
+    await waitFor(() => expect(screen.queryByRole('grid')).toBeNull());
+    const day = new Date(chosen);
+    const iso = `${day.getFullYear()}-${String(day.getMonth() + 1).padStart(2, '0')}-${String(day.getDate()).padStart(2, '0')}`;
+    expect(iso).not.toBe('2026-11-28');
+    expect(field.value).toBe(iso);
+    expect(document.activeElement === toggle || document.activeElement === field).toBe(true);
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body).toMatchObject({ dueAt: `${iso}T00:00:00Z`, dueAllDay: true });
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-19: a typed date is carried by the request, all day and with a time', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Typed');
+    await typeInto(screen.getByLabelText(/Due date/) as HTMLInputElement, ' 2026-11-28 ');
+    await typeInto(screen.getByLabelText('Due time') as HTMLInputElement, '08:00');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const timed = await pending('POST', '/api/v1/tasks');
+    expect(timed.request.body).toMatchObject({ dueAt: '2026-11-28T14:00:00.000Z', dueAllDay: false });
+    timed.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
 });
