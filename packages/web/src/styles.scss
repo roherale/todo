@@ -133,6 +133,9 @@ html {
 
 body {
   margin: 0;
+  // The page sits on the surface colour, so in dark it is the deep navy and not the browser's default.
+  background-color: var(--mat-sys-background);
+  color: var(--mat-sys-on-background);
   font-family: 'Archivo', 'Helvetica Neue', sans-serif;
   font-variant-numeric: tabular-nums;
 }
@@ -178,8 +181,10 @@ mat-toolbar :focus-visible {
 .mat-mdc-dialog-container .mat-mdc-dialog-title::before {
   display: none;
 }
-.mat-mdc-dialog-container .mat-mdc-dialog-content {
-  padding-top: 20px;
+// Material removes the top padding of content that follows a title; the floating label of the first
+// field needs room below the navy band, so this is set back with a longer selector that outranks it.
+.mat-mdc-dialog-container .mat-mdc-dialog-surface .mat-mdc-dialog-title + .mat-mdc-dialog-content {
+  padding-top: 24px;
 }
 // Permanent actions add a red frame; the words in the dialog say the same.
 .todo-destructive .mat-mdc-dialog-surface {
@@ -210,4 +215,16 @@ html {
   --mat-button-outlined-label-text-color: var(--mat-sys-secondary);
   --mat-button-outlined-state-layer-color: var(--mat-sys-secondary);
   --mat-button-outlined-outline-color: var(--mat-sys-secondary);
+}
+
+// The calendar uses the navy (secondary) colour: red is not for dates or icons.
+html {
+  --mat-datepicker-calendar-date-selected-state-background-color: var(--mat-sys-secondary);
+  --mat-datepicker-calendar-date-focus-state-background-color: color-mix(in srgb, var(--mat-sys-secondary) 24%, transparent);
+  --mat-datepicker-calendar-date-hover-state-background-color: color-mix(in srgb, var(--mat-sys-secondary) 16%, transparent);
+  --mat-datepicker-calendar-date-today-outline-color: var(--mat-sys-secondary);
+  --mat-datepicker-calendar-date-today-selected-state-outline-color: var(--mat-sys-on-secondary);
+  --mat-datepicker-calendar-date-selected-state-text-color: var(--mat-sys-on-secondary);
+  --mat-datepicker-toggle-icon-color: var(--mat-sys-secondary);
+  --mat-datepicker-toggle-active-state-icon-color: var(--mat-sys-secondary);
 }
