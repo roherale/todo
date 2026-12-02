@@ -152,6 +152,22 @@ describe('bulk status change: who may send it', () => {
     expect((await setStatus(bearer(owner), { refs: [], status: 'paused' })).status).toBe(403);
   });
 
+  it('UC-TASK-23: with an invalid body, no sign-in answers 401 and a command line or MCP token answers 403, and nothing changes', async () => {
+    const owner = await newOwner();
+    const task = await createTask(owner, { title: 'live', status: 'queued' });
+    const invalid = [{}, { refs: [task.id], status: 'done' }, { refs: [task.id], status: 'paused', extra: 1 }];
+    const tokens = ['cli-client', 'some-mcp-client'].map(
+      (clientId) => `Bearer ${signer.signToken({ sub: workosIdOf(owner), email: emailOf(owner), clientId })}`,
+    );
+    for (const body of invalid) {
+      expect((await setStatus({}, body)).status, JSON.stringify(body)).toBe(401);
+      for (const authorization of tokens) {
+        expect((await setStatus({ authorization }, body)).status, `${authorization.slice(-6)} ${JSON.stringify(body)}`).toBe(403);
+      }
+    }
+    expect(await read(owner, task.id)).toEqual(task);
+  });
+
   it('UC-TASK-23: a web session may use the endpoint', async () => {
     const owner = await newOwner();
     const task = await createTask(owner);
