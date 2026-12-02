@@ -142,8 +142,14 @@ export class TrashPage implements OnInit {
     });
   }
 
+  /** A task that leaves the list also leaves the selection, so the bar never counts a row that is gone. */
+  private drop(id: string): void {
+    this.tasks.update((current) => current.filter((t) => t.id !== id));
+    this.selection.remove(id);
+  }
+
   protected restore(task: Task): void {
-    this.api.restore(task.id).subscribe(() => this.tasks.update((current) => current.filter((t) => t.id !== task.id)));
+    this.api.restore(task.id).subscribe(() => this.drop(task.id));
   }
 
   protected async purge(task: Task): Promise<void> {
@@ -153,7 +159,7 @@ export class TrashPage implements OnInit {
       confirmLabel: 'Delete permanently',
       destructive: true,
     });
-    if (ok) this.api.purge(task.id).subscribe(() => this.tasks.update((current) => current.filter((t) => t.id !== task.id)));
+    if (ok) this.api.purge(task.id).subscribe(() => this.drop(task.id));
   }
 
   protected async empty(): Promise<void> {
@@ -163,7 +169,11 @@ export class TrashPage implements OnInit {
       confirmLabel: 'Empty trash',
       destructive: true,
     });
-    if (ok) this.api.emptyTrash().subscribe(() => this.tasks.set([]));
+    if (ok)
+      this.api.emptyTrash().subscribe(() => {
+        this.tasks.set([]);
+        this.selection.clear();
+      });
   }
 
   protected selectPage(on: boolean): void {
