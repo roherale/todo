@@ -93,6 +93,8 @@ export function routes({ ping, logger, db, config, testKeys, now, provider, refr
   v1.use(users.profileRouter);
   v1.use(['/session', '/sessions'], auth.requireWebSession);
   v1.use(sessions.router);
+  // Bulk actions are for the web app only (UC-TRASH-20).
+  v1.use('/tasks/bulk', auth.requireWebSession);
   v1.use(tasks.router);
   router.use('/api/v1', v1);
 
