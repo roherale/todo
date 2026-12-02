@@ -4,6 +4,7 @@ import { promisify } from 'node:util';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { runSmoke } from './smoke.js';
+import { smokeDelayMs } from './smoke.js';
 
 let server: Server | undefined;
 
@@ -97,7 +98,7 @@ describe('smoke runner', () => {
       res.writeHead(404).end('nope');
     });
     const result = await run(process.execPath, ['--import', 'tsx', new URL('./smoke.ts', import.meta.url).pathname, `${base}/some/path?token=abc`, 'health'], {
-      env: { PATH: process.env['PATH'] ?? '' },
+      env: { PATH: process.env['PATH'] ?? '', SMOKE_DELAY_MS: '1' },
     }).then(
       () => ({ code: 0, out: '' }),
       (err: { code?: number; stdout?: string }) => ({ code: err.code ?? 1, out: err.stdout ?? '' }),
@@ -106,5 +107,44 @@ describe('smoke runner', () => {
     expect(result.out).toContain('Checked host: 127.0.0.1');
     expect(result.out).not.toContain('token=abc');
     expect(result.out).not.toContain(base);
+  }, 60_000);
+});
+
+describe('smoke pause between attempts', () => {
+  it('UC-DEPLOY-03: the pause is SMOKE_DELAY_MS when it is a whole number of milliseconds', () => {
+    expect(smokeDelayMs('1')).toBe(1);
+    expect(smokeDelayMs('0')).toBe(0);
+    expect(smokeDelayMs('250')).toBe(250);
+  });
+
+  it('UC-DEPLOY-03: the pause is accepted up to 60000 ms and falls back to 5000 above that', () => {
+    expect(smokeDelayMs('60000')).toBe(60000);
+    expect(smokeDelayMs('60001')).toBe(5000);
+    expect(smokeDelayMs('999999999999')).toBe(5000);
+  });
+
+  it('UC-DEPLOY-03: the pause is 5000 ms when SMOKE_DELAY_MS is missing, empty or not a whole number', () => {
+    for (const value of [undefined, '', ' ', 'abc', '-1', '1.5', '1e3', '5s', ' 7']) {
+      expect(smokeDelayMs(value), String(value)).toBe(5000);
+    }
+  });
+});
+
+describe('smoke runner process uses SMOKE_DELAY_MS', () => {
+  it('UC-DEPLOY-03: with SMOKE_DELAY_MS=1 the real runner ends far sooner than the 25 s its default pauses take', async () => {
+    const run = promisify(execFile);
+    const base = await serve((_req, res) => {
+      res.writeHead(404).end('nope');
+    });
+    const started = Date.now();
+    const result = await run(process.execPath, ['--import', 'tsx', new URL('./smoke.ts', import.meta.url).pathname, base, 'health'], {
+      env: { PATH: process.env['PATH'] ?? '', SMOKE_DELAY_MS: '1' },
+    }).then(
+      () => ({ code: 0, out: '' }),
+      (err: { code?: number; stdout?: string }) => ({ code: err.code ?? 1, out: err.stdout ?? '' }),
+    );
+    expect(result.code).toBe(1);
+    expect(result.out).toContain('FAIL health');
+    expect(Date.now() - started).toBeLessThan(15_000);
   }, 60_000);
 });

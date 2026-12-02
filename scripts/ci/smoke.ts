@@ -82,11 +82,25 @@ export async function runSmoke(baseUrl: string, names: string[], options: SmokeO
   return results;
 }
 
+const DEFAULT_DELAY_MS = 5000;
+
+const MAX_DELAY_MS = 60_000;
+
+/**
+ * The pause between attempts: SMOKE_DELAY_MS when it is a whole number of milliseconds from 0 to 60000,
+ * otherwise 5000. (A timer above 2^31-1 ms would silently run after 1 ms, so a huge value must not pass.)
+ */
+export function smokeDelayMs(value: string | undefined): number {
+  if (value === undefined || !/^\d{1,5}$/.test(value)) return DEFAULT_DELAY_MS;
+  const ms = Number(value);
+  return ms <= MAX_DELAY_MS ? ms : DEFAULT_DELAY_MS;
+}
+
 async function main(): Promise<void> {
   const [baseUrl, checks = 'health'] = process.argv.slice(2);
   if (!baseUrl) throw new Error('usage: smoke.ts <baseUrl> [check1,check2]');
   // A freshly started revision (and a database waking up) can take a few tries to answer.
-  const results = await runSmoke(baseUrl, checks.split(','), { attempts: 6, delayMs: 5000 });
+  const results = await runSmoke(baseUrl, checks.split(','), { attempts: 6, delayMs: smokeDelayMs(process.env['SMOKE_DELAY_MS']) });
   for (const r of results) console.log(`${r.ok ? 'PASS' : 'FAIL'} ${r.name} ${r.detail ?? ''}`);
   if (results.some((r) => !r.ok)) {
     // The host name only: enough to tell whether the answer came from the app or from the platform.
