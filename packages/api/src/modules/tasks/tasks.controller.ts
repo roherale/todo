@@ -1,5 +1,5 @@
 import type { Request, RequestHandler, Response } from 'express';
-import { BulkRefsBodySchema, CreateTaskBodySchema, ListTasksQuerySchema, UpdateTaskBodySchema } from '@todo/shared';
+import { BulkRefsBodySchema, BulkStatusBodySchema, CreateTaskBodySchema, ListTasksQuerySchema, UpdateTaskBodySchema } from '@todo/shared';
 import { HttpError } from '../../common/errors.js';
 import { parseOrBadRequest } from '../../common/validate.js';
 import type { Owner, TasksService } from './tasks.service.js';
@@ -13,7 +13,7 @@ function owner(res: Response): Owner {
 const ref = (req: Request) => String(req.params['ref']);
 
 export type TasksController = Record<
-  'create' | 'get' | 'update' | 'list' | 'listTrash' | 'remove' | 'restore' | 'emptyTrash' | 'trashMany' | 'restoreMany' | 'purgeMany',
+  'create' | 'get' | 'update' | 'list' | 'listTrash' | 'remove' | 'restore' | 'emptyTrash' | 'trashMany' | 'restoreMany' | 'purgeMany' | 'setStatusMany',
   RequestHandler
 >;
 
@@ -57,6 +57,10 @@ export function createTasksController(service: TasksService): TasksController {
     }),
     restoreMany: handler(async (req, res) => {
       res.json(await service.restoreMany(owner(res), parseOrBadRequest(BulkRefsBodySchema, req.body ?? {}).refs));
+    }),
+    setStatusMany: handler(async (req, res) => {
+      const body = parseOrBadRequest(BulkStatusBodySchema, req.body ?? {});
+      res.json(await service.setStatusMany(owner(res), body.refs, body.status));
     }),
     purgeMany: handler(async (req, res) => {
       res.json(await service.purgeMany(owner(res), parseOrBadRequest(BulkRefsBodySchema, req.body ?? {}).refs));

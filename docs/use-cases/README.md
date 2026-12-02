@@ -27,10 +27,6 @@
 | [deploy.md](deploy.md) | `UC-DEPLOY`: pipeline, image, rollback | Approved |
 | [sessions.md](sessions.md) | `UC-SESSION`: lifetimes, web activity, secure storage, sign out everywhere | Approved |
 
-## Draft changes waiting for approval (not approved)
-
-Rows marked **[Draft]** in `tasks.md`, `isolation.md` and `web.md` propose changing the status of several selected tasks at once (UC-TASK-20 to 23, UC-ISO-11, UC-WEB-20 and 21), and a wider, full-screen-on-small-screens task dialog (UC-WEB-22). No code is written for them until the owner approves them.
-
 ## Details proposed during drafting (all approved 2026-11-26)
 
 These details filled gaps in the design. The owner approved all of them together with the use cases.

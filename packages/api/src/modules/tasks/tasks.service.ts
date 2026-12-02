@@ -1,4 +1,4 @@
-import type { CreateTaskBody, ListTasksQuery, Task, TaskPage, UpdateTaskBody } from '@todo/shared';
+import type { CreateTaskBody, ListTasksQuery, Task, TaskPage, TaskStatus, UpdateTaskBody } from '@todo/shared';
 import { endOfLocalDay, localDate } from '../../common/due.js';
 import type { Executor } from '../../common/db.js';
 import { HttpError } from '../../common/errors.js';
@@ -173,6 +173,19 @@ export function createTasksService(repo: TasksRepository, now: () => Date = () =
         (ids, tx) => repo.purgeMany(owner.id, ids, tx),
       );
       return { deleted };
+    },
+
+    async setStatusMany(owner: Owner, refs: string[], status: TaskStatus): Promise<{ updated: number }> {
+      const at = now();
+      const updated = await bulk(
+        owner,
+        refs,
+        (found) => {
+          if (found.some((t) => t.deletedAt)) throw new HttpError(409, 'Conflict', 'A task is in the trash; restore it first');
+        },
+        (ids, tx) => repo.setStatusMany(owner.id, ids, status, at, tx),
+      );
+      return { updated };
     },
 
     /** After a timezone change, every all-day task keeps its calendar date (UC-PROFILE-07). */
