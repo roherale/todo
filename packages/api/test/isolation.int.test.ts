@@ -2,6 +2,7 @@ import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Task } from '@todo/shared';
 import { bearer, buildTestApp, createUser } from './helpers.js';
+import { COOKIE_NAME, createWebSession, WEB_HEADERS } from './helpers.js';
 
 const ctx = buildTestApp();
 afterAll(async () => {
@@ -70,6 +71,67 @@ describe('cross-user access', () => {
       expect(res.status, url).toBe(200);
       for (const t of res.body.items as Task[]) expect(aIds.has(t.id), url).toBe(false);
     }
+  });
+
+  it('UC-ISO-09: a user naming another user\'s tasks in any bulk request gets 404, and neither their tasks nor the user\'s own named tasks change', async () => {
+    // Their own users, so the shared fixtures above stay as the other tests expect them.
+    const victim = await createUser(ctx.database);
+    const caller = await createUser(ctx.database);
+    const web = { cookie: `${COOKIE_NAME}=${await createWebSession(ctx.database, caller)}`, ...WEB_HEADERS };
+    const make = async (owner: string, title: string, trashed = false) => {
+      const t = await createTask(owner, title);
+      if (trashed) await app().delete(`/api/v1/tasks/${t.id}`).set(as(owner));
+      return t;
+    };
+    const theirLive = await make(victim, 'their-live');
+    const theirTrashed = await make(victim, 'their-trashed', true);
+    const mineLive = await make(caller, 'mine-live');
+    const mineTrashed = await make(caller, 'mine-trashed', true);
+    const read = async (owner: string, t: Task) => (await app().get(`/api/v1/tasks/${t.id}`).set(as(owner))).body;
+    const watched = async () => [await read(victim, theirLive), await read(victim, theirTrashed), await read(caller, mineLive), await read(caller, mineTrashed)];
+    const before = await watched();
+
+    for (const kind of ['trash', 'restore', 'purge'] as const) {
+      const own = kind === 'trash' ? mineLive : mineTrashed;
+      for (const foreign of [theirLive, theirTrashed]) {
+        for (const refs of [[own.id, foreign.id], [foreign.id, own.id], [own.id, foreign.id.toUpperCase()]]) {
+          const res = await app().post(`/api/v1/tasks/bulk/${kind}`).set(web).send({ refs });
+          expect(res.status, `${kind} ${refs.join(',')}`).toBe(404);
+        }
+      }
+    }
+    expect(await watched()).toEqual(before);
+  });
+
+  it('UC-ISO-10: for every combination of statuses, with dueBefore, every limit and A\'s cursor, B sees only B\'s tasks', async () => {
+    const statuses = ['new', 'queued', 'in_progress', 'paused', 'completed'] as const;
+    const aIds = new Set<string>();
+    const bByStatus = new Map<string, string>();
+    for (const status of statuses) {
+      for (let i = 0; i < 6; i++) {
+        const made = (await app().post('/api/v1/tasks').set(as(A)).send({ title: status, status, dueAt: '2020-01-01T00:00:00Z' })).body as Task;
+        aIds.add(made.id);
+      }
+      const mine = (await app().post('/api/v1/tasks').set(as(B)).send({ title: status, status, dueAt: '2020-01-01T00:00:00Z' })).body as Task;
+      bByStatus.set(status, mine.id);
+    }
+    const aCursor = encodeURIComponent((await app().get('/api/v1/tasks?status=new&limit=10').set(as(A))).body.nextCursor ?? 'x');
+    for (let mask = 1; mask < 32; mask++) {
+      const picked = statuses.filter((_, i) => mask & (1 << i));
+      const filter = picked.map((s) => `status=${s}`).join('&');
+      for (const extra of ['', '&dueBefore=2999-01-01T00:00:00Z', '&limit=10', '&limit=100', `&cursor=${aCursor}`]) {
+        const url = `/api/v1/tasks?${filter}${extra}`;
+        const res = await app().get(url).set(as(B));
+        if (res.status === 400) continue;
+        expect(res.status, url).toBe(200);
+        for (const t of res.body.items as Task[]) expect(aIds.has(t.id), url).toBe(false);
+        if (extra === '' || extra === '&limit=100') {
+          expect((res.body.items as Task[]).map((t) => t.id).sort(), url).toEqual([...picked.map((s) => bByStatus.get(s)!), ...(picked.includes('new') ? [bLive.id] : [])].sort());
+        }
+      }
+    }
+    const trash = await app().get('/api/v1/trash?status=new&status=queued').set(as(B));
+    expect(trash.body.items).toEqual([]);
   });
 
   it('UC-ISO-03: B emptying the trash does not remove A\'s trashed tasks', async () => {

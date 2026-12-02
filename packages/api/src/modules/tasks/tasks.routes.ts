@@ -4,6 +4,10 @@ import type { TasksController } from './tasks.controller.js';
 export function createTasksRouter(c: TasksController): Router {
   const router = Router();
   router.use(express.json());
+  // Before `/tasks/:ref/...`, which would otherwise take "bulk" for a task reference.
+  router.post('/tasks/bulk/trash', c.trashMany);
+  router.post('/tasks/bulk/restore', c.restoreMany);
+  router.post('/tasks/bulk/purge', c.purgeMany);
   router.post('/tasks', c.create);
   router.get('/tasks', c.list);
   router.get('/tasks/:ref', c.get);

@@ -38,7 +38,11 @@ export type UpdateTaskBody = z.infer<typeof UpdateTaskBodySchema>;
 
 export const ListTasksQuerySchema = z
   .object({
-    status: TaskStatusSchema.optional(),
+    /** One status, or the same key repeated (`?status=new&status=queued`). Becomes a list without repeats. */
+    status: z
+      .preprocess((v) => (typeof v === 'string' ? [v] : v), z.array(TaskStatusSchema).min(1))
+      .transform((list) => [...new Set(list)])
+      .optional(),
     dueBefore: DueAtSchema.optional(),
     limit: z.coerce
       .number()
@@ -50,6 +54,11 @@ export const ListTasksQuerySchema = z
   })
   .strict();
 export type ListTasksQuery = z.infer<typeof ListTasksQuerySchema>;
+
+/** The body of the bulk trash, restore and purge requests: 1 to 100 task UUIDs. */
+export const BULK_MAX = 100;
+export const BulkRefsBodySchema = z.object({ refs: z.array(z.uuid()).min(1).max(BULK_MAX) }).strict();
+export type BulkRefsBody = z.infer<typeof BulkRefsBodySchema>;
 
 export const TaskSchema = z.object({
   id: z.string(),
