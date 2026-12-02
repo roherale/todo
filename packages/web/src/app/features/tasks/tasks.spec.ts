@@ -661,4 +661,33 @@ describe('TasksPage', () => {
     expect(actions.contains(screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
     expect(content.contains(screen.getByLabelText('Title'))).toBe(true);
   });
+
+  it('UC-WEB-22: the dialog keeps its focus order, and ticking All day takes the time field out of it without losing focus', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await screen.findByRole('dialog');
+    const inOrder = (els: Element[]) => els.every((el, i) => i === 0 || !!(els[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING));
+    const controls = () => [
+      screen.getByLabelText('Title'),
+      screen.getByLabelText('Notes'),
+      screen.getByRole('combobox', { name: /Status/ }),
+      screen.getByLabelText(/Due date/),
+      screen.getByRole('button', { name: 'Open calendar' }),
+      ...(screen.queryByLabelText('Due time') ? [screen.getByLabelText('Due time')] : []),
+      screen.getByRole('checkbox', { name: 'All day' }),
+      screen.getByRole('button', { name: 'Cancel' }),
+      screen.getByRole('button', { name: 'Save' }),
+    ];
+    expect(controls()).toHaveLength(9);
+    expect(inOrder(controls())).toBe(true);
+    const allDay = screen.getByRole('checkbox', { name: 'All day' });
+    allDay.focus();
+    await user.keyboard(' ');
+    expect(screen.queryByLabelText('Due time')).toBeNull();
+    expect(controls()).toHaveLength(8);
+    expect(inOrder(controls())).toBe(true);
+    expect(document.activeElement).toBe(allDay);
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
+  });
 });
