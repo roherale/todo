@@ -897,4 +897,55 @@ describe('TasksPage', () => {
     await user.tab();
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Cancel' }));
   });
+
+  it('UC-WEB-21: after a failed change the select shows none again, and the same status can be chosen again', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect(screen.getByRole('combobox', { name: SET_STATUS }).textContent).toContain('Set status');
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    const retry = bulkStatusPost();
+    expect(retry.request.body).toEqual({ refs: [a.id], status: 'paused' });
+    retry.flush({ updated: 1 });
+  });
+
+  it('UC-WEB-21: after a failure and a successful retry the error is gone and the success is announced', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(statusText()).toBe('1 task set to Paused');
+  });
+
+  it('UC-WEB-21: a failing change after a success does not leave the old announcement in the status region', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const b = task({ title: 'Beta', status: 'new' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all tasks on this page'));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({ updated: 2 });
+    await view.fixture.whenStable();
+    expect(statusText()).toBe('2 tasks set to Paused');
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
+    expect(statusText()).toBe('2 selected');
+  });
 });
