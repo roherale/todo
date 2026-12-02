@@ -38,7 +38,20 @@ li[data-status='completed'] .title { color: var(--mat-sys-on-surface-variant); }
 }
 li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
 .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+// Between a phone and a full desktop row the title and the two buttons take the first line, and the status and due date the next.
+@media (min-width: 641px) and (max-width: 1039px) {
+  li {
+    grid-template-columns: 40px 64px 170px minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pick number title title edit trash' '. . status due due due';
+  }
+  .pick { grid-area: pick; }
+  .number { grid-area: number; } .status { grid-area: status; }
+  .title { grid-area: title; } .due { grid-area: due; }
+  li > button:nth-of-type(1) { grid-area: edit; }
+  li > button:nth-of-type(2) { grid-area: trash; }
+}
 @media (max-width: 640px) {
+  .status { --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
   li { grid-template-columns: auto 1fr; grid-template-areas: 'pick number' 'title title' 'status status' 'due due' 'edit trash'; }
   .pick { grid-area: pick; }
   .number { grid-area: number; } .status { grid-area: status; }
@@ -65,6 +78,6 @@ li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
   --mat-select-trigger-text-tracking: 0.08em;
 }
 @media (max-width: 640px) {
-  .set-status { flex: 1 1 160px; }
+  .set-status { flex: 1 1 160px; --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
 }
 

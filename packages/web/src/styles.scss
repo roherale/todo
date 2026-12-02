@@ -173,6 +173,8 @@ mat-toolbar :focus-visible {
   padding: 14px 24px;
   background: var(--todo-navy);
   color: var(--todo-navy-ink);
+  // Material reads the title colour from this token, which is the page ink; the band is navy in both schemes.
+  --mat-dialog-subhead-color: var(--todo-navy-ink);
   font-family: var(--todo-font-label);
   font-weight: 600;
   letter-spacing: 0.1em;
@@ -260,4 +262,21 @@ html {
       border-top: 1px solid var(--mat-sys-outline-variant);
     }
   }
+}
+
+// Focus and selection are navy (secondary), never red: red marks overdue, the primary action and
+// permanent deletion only.
+html {
+  --mat-form-field-outlined-focus-outline-color: var(--mat-sys-secondary);
+  --mat-form-field-outlined-focus-label-text-color: var(--mat-sys-secondary);
+  --mat-form-field-outlined-caret-color: var(--mat-sys-secondary);
+  --mat-form-field-focus-select-arrow-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-icon-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-focus-icon-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-hover-icon-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-pressed-icon-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-checkmark-color: var(--mat-sys-on-secondary);
+  --mat-checkbox-selected-focus-state-layer-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-hover-state-layer-color: var(--mat-sys-secondary);
+  --mat-checkbox-selected-pressed-state-layer-color: var(--mat-sys-secondary);
 }
