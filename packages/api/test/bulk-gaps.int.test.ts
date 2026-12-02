@@ -98,17 +98,37 @@ describe('bulk requests lock the tasks they name', () => {
   });
 });
 
-describe('a request body that is not valid JSON', () => {
-  it('UC-TASK-06: on other endpoints too it returns 400, not an internal error, and changes nothing', async () => {
+describe('a request body that is not valid JSON or is too large', () => {
+  it('UC-OPS-08: on task and profile endpoints a broken body is 400 and an oversized one is 413, with a generic body that does not echo the input, and nothing changes', async () => {
     const owner = await createUser(ctx.database);
     const task = await createTask(owner, 'untouched');
-    const headers = { ...bearer(owner), 'content-type': 'application/json' };
-    const created = await app().post('/api/v1/tasks').set(headers).send('{"title": ');
-    expect(created.status).toBe(400);
-    const patched = await app().patch(`/api/v1/tasks/${task.id}`).set(headers).send('{"status": }');
-    expect(patched.status).toBe(400);
-    const list = await app().get('/api/v1/tasks').set(bearer(owner));
+    const api = bearer(owner);
+    const web = { cookie: `${COOKIE_NAME}=${await createWebSession(ctx.database, owner)}`, ...WEB_HEADERS };
+    const json = { 'content-type': 'application/json' };
+    const secret = 'secret-marker-4711';
+    const huge = JSON.stringify({ title: 'x'.repeat(200_000), notes: secret });
+    const profileBefore = (await app().get('/api/v1/profile').set(api)).body;
+
+    const requests = [
+      { name: 'POST /tasks', send: (body: string) => app().post('/api/v1/tasks').set({ ...api, ...json }).send(body) },
+      { name: 'PATCH /tasks/:ref', send: (body: string) => app().patch(`/api/v1/tasks/${task.id}`).set({ ...api, ...json }).send(body) },
+      { name: 'PATCH /profile', send: (body: string) => app().patch('/api/v1/profile').set({ ...web, ...json }).send(body) },
+    ];
+    for (const { name, send } of requests) {
+      const broken = await send(`{"title": "${secret}", "status": `);
+      expect([name, broken.status]).toEqual([name, 400]);
+      const large = await send(huge);
+      expect([name, large.status]).toEqual([name, 413]);
+      for (const res of [broken, large]) {
+        expect(res.headers['content-type']).toMatch(/application\/problem\+json/);
+        expect(JSON.stringify(res.body)).not.toContain(secret);
+        expect(JSON.stringify(res.body)).not.toContain('xxxxxxxx');
+      }
+    }
+
+    const list = await app().get('/api/v1/tasks').set(api);
     expect((list.body.items as Task[]).map((t) => t.title)).toEqual(['untouched']);
-    expect((await read(owner, task.id)).status).toBe(task.status);
+    expect(await read(owner, task.id)).toEqual(task);
+    expect((await app().get('/api/v1/profile').set(api)).body).toEqual(profileBefore);
   });
 });
