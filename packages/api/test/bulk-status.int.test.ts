@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
 import { TASK_STATUSES, type Task, type TaskStatus } from '@todo/shared';
+import { createTasksModule } from '../src/modules/tasks/index.js';
 import { createTasksRepository } from '../src/modules/tasks/tasks.repository.js';
 import { bearer, buildTestApp, COOKIE_NAME, createUser, createWebSession, emailOf, signer, testConfig, workosIdOf, WEB_HEADERS } from './helpers.js';
 
@@ -142,6 +143,15 @@ describe('bulk status change: who may send it', () => {
     }
   });
 
+  it('UC-TASK-23: a Bearer token with a bad body gets 403 first, not 400', async () => {
+    const owner = await newOwner();
+    const token = signer.signToken({ sub: workosIdOf(owner), email: emailOf(owner), clientId: 'cli-client' });
+    for (const body of [{ refs: [], status: 'paused' }, { refs: ['nope'] }, {}]) {
+      expect((await setStatus({ authorization: `Bearer ${token}` }, body)).status).toBe(403);
+    }
+    expect((await setStatus(bearer(owner), { refs: [], status: 'paused' })).status).toBe(403);
+  });
+
   it('UC-TASK-23: a web session may use the endpoint', async () => {
     const owner = await newOwner();
     const task = await createTask(owner);
@@ -278,6 +288,40 @@ describe('bulk status change: what it does to each task', () => {
     const now = await read(owner, named.id);
     expect(now).toMatchObject({ title: 'named', notes: 'keep me', dueAt: named.dueAt, dueAllDay: named.dueAllDay, number: named.number, deletedAt: null });
     expect(await read(owner, other.id)).toEqual(other);
+  });
+});
+
+describe('bulk status change: the time it records', () => {
+  it('UC-TASK-22: every task that becomes completed gets the service clock\'s time, one value for the whole request, and leaving completed clears it', async () => {
+    const fixed = new Date('2031-02-03T04:05:06.789Z');
+    const service = createTasksModule({ db: ctx.database.db, now: () => fixed }).service;
+    const ownerId = await newOwner();
+    const owner = { id: ownerId, timezone: 'UTC' };
+    const made = await Promise.all(TASK_STATUSES.map((status) => createTask(ownerId, { title: status, status })));
+    const wasCompleted = made.find((t) => t.status === 'completed')!;
+
+    expect(await service.setStatusMany(owner, made.map((t) => t.id), 'completed')).toEqual({ updated: 5 });
+    for (const t of await readAll(ownerId, made)) {
+      expect(t.status).toBe('completed');
+      expect(t.completedAt).toBe(t.id === wasCompleted.id ? wasCompleted.completedAt : fixed.toISOString());
+      if (t.id !== wasCompleted.id) expect(t.updatedAt).toBe(fixed.toISOString());
+    }
+
+    expect(await service.setStatusMany(owner, made.map((t) => t.id), 'queued')).toEqual({ updated: 5 });
+    for (const t of await readAll(ownerId, made)) {
+      expect([t.status, t.completedAt, t.updatedAt]).toEqual(['queued', null, fixed.toISOString()]);
+    }
+  });
+
+  it('UC-TASK-22: a refusal records nothing, even with the clock in the future', async () => {
+    const service = createTasksModule({ db: ctx.database.db, now: () => new Date('2040-01-01T00:00:00Z') }).service;
+    const ownerId = await newOwner();
+    const owner = { id: ownerId, timezone: 'UTC' };
+    const live = await createTask(ownerId, { title: 'live' });
+    const trashed = await createTask(ownerId, { title: 'trashed' });
+    await trashOne(ownerId, trashed.id);
+    await expect(service.setStatusMany(owner, [live.id, trashed.id], 'completed')).rejects.toMatchObject({ status: 409 });
+    expect(await read(ownerId, live.id)).toEqual(live);
   });
 });
 
