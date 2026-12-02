@@ -1,0 +1,44 @@
+<h1>Profile</h1>
+@if (profile(); as p) {
+  <section class="box">
+  <app-avatar class="big" [src]="avatarUrl() || null" [name]="displayName()" />
+  <form class="form" (ngSubmit)="save()">
+    <div class="fixed">
+      <div class="fixed-head">
+        <label for="email">Email</label>
+        <span class="tag">Read only</span>
+      </div>
+      <input id="email" name="email" [value]="p.email" readonly disabled aria-describedby="email-hint" />
+      <p id="email-hint">Your email can't be changed.</p>
+    </div>
+    <mat-form-field appearance="outline">
+      <mat-label>Display name</mat-label>
+      <input matInput name="displayName" [ngModel]="displayName()" (ngModelChange)="displayName.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Avatar URL</mat-label>
+      <input matInput name="avatarUrl" [ngModel]="avatarUrl()" (ngModelChange)="avatarUrl.set($event)" />
+    </mat-form-field>
+    <mat-form-field appearance="outline">
+      <mat-label>Timezone</mat-label>
+      <mat-select name="timezone" [value]="timezone()" (valueChange)="timezone.set($event)">
+        @for (z of zones; track z) {
+          <mat-option [value]="z">{{ z }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+    @if (message()) {
+      <p role="status">{{ message() }}</p>
+    }
+    <button mat-flat-button type="submit">Save</button>
+  </form>
+  </section>
+  <section class="box">
+    <h2>Sessions</h2>
+    <button mat-stroked-button (click)="signOutEverywhere()">Sign out everywhere</button>
+  </section>
+  <section class="box danger">
+    <h2>Danger zone</h2>
+    <button mat-stroked-button color="warn" class="delete" (click)="deleteAccount()">Delete account</button>
+  </section>
+}

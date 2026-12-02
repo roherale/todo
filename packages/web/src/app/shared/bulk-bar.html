@@ -1,0 +1,8 @@
+<span class="sr-only" role="status">{{ count() > 0 ? count() + ' selected' : '' }}</span>
+@if (count() > 0) {
+  <div class="bar" role="region" aria-label="Actions for the selected tasks">
+    <span class="count" aria-hidden="true">{{ count() }} selected</span>
+    <span class="actions"><ng-content /></span>
+    <button mat-button type="button" (click)="cleared.emit()">Clear selection</button>
+  </div>
+}

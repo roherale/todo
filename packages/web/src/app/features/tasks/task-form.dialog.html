@@ -1,0 +1,52 @@
+<h2 mat-dialog-title>{{ data.task ? 'Edit task' : 'New task' }}</h2>
+<mat-dialog-content class="form">
+  <mat-form-field appearance="outline">
+    <mat-label>Title</mat-label>
+    <input matInput name="title" [ngModel]="title()" (ngModelChange)="title.set($event)" maxlength="200" />
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Notes</mat-label>
+    <textarea matInput name="notes" rows="3" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select name="status" [value]="status()" (valueChange)="status.set($event)">
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ labels[s] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <mat-form-field appearance="outline">
+    <mat-label>Due date ({{ data.timeZone }})</mat-label>
+    <input
+      #dueInput
+      matInput
+      name="dueDate"
+      placeholder="YYYY-MM-DD"
+      [matDatepicker]="picker"
+      [ngModel]="dueDay()"
+      (ngModelChange)="setDueDay($event)"
+      [attr.aria-invalid]="dueError() ? 'true' : null"
+      [attr.aria-describedby]="dueError() ? 'due-error' : null"
+    />
+    <mat-datepicker-toggle matIconSuffix [for]="picker" />
+    <mat-datepicker #picker />
+  </mat-form-field>
+  @if (dueError()) {
+    <p id="due-error" class="error" role="alert">{{ dueError() }}</p>
+  }
+  <mat-checkbox name="allDay" [checked]="allDay()" (change)="allDay.set($event.checked)">All day</mat-checkbox>
+  @if (!allDay()) {
+    <mat-form-field appearance="outline">
+      <mat-label>Due time</mat-label>
+      <input matInput type="time" name="dueTime" [ngModel]="dueTime()" (ngModelChange)="dueTime.set($event)" />
+    </mat-form-field>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button [mat-dialog-close]="undefined">Cancel</button>
+  <button mat-flat-button (click)="save()">Save</button>
+</mat-dialog-actions>

@@ -1,0 +1,13 @@
+@if (profile(); as p) {
+  <mat-toolbar>
+    <span class="brand">Todo</span>
+    <a mat-button routerLink="/tasks" routerLinkActive="active" ariaCurrentWhenActive="page">Tasks</a>
+    <a mat-button routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page">Trash</a>
+    <span class="spacer"></span>
+    <a mat-button routerLink="/profile" aria-label="Profile">
+      <app-avatar [src]="p.avatarUrl" [name]="p.displayName" />
+    </a>
+    <button mat-button (click)="signOut()">Sign out</button>
+  </mat-toolbar>
+}
+<main><router-outlet /></main>
