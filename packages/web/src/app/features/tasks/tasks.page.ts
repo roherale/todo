@@ -139,7 +139,7 @@ import { TasksApi } from './tasks.api';
       --mat-select-trigger-text-tracking: 0.08em;
     }
     li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
-    .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 2px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+    .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
     @media (max-width: 640px) {
       li { grid-template-columns: auto 1fr; grid-template-areas: 'pick number' 'title title' 'status status' 'due due' 'edit trash'; }
       .pick { grid-area: pick; }

@@ -155,10 +155,10 @@ mat-toolbar :focus-visible {
   outline-color: var(--todo-navy-ink);
 }
 
-// Dialogs: a square ruled coupon with a navy title band. Focus handling and
+// Dialogs: a ruled coupon with softly rounded corners and a navy title band. Focus handling and
 // close behaviour are untouched.
 :root {
-  --mat-dialog-container-shape: 0;
+  --mat-dialog-container-shape: 8px;
   // On a phone a dialog may use nearly the full width instead of 80%.
   --mat-dialog-container-max-width: calc(100vw - 32px);
 }
@@ -194,4 +194,20 @@ mat-toolbar :focus-visible {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+// Buttons: gently rounded, never pills. Only the filled primary action is red; text and outlined
+// buttons use the navy (secondary) colour. Red stays for the primary action and permanent deletion,
+// which set it themselves where they need it.
+:root {
+  --mat-button-filled-container-shape: 8px;
+  --mat-button-outlined-container-shape: 8px;
+  --mat-button-text-container-shape: 8px;
+}
+html {
+  --mat-button-text-label-text-color: var(--mat-sys-secondary);
+  --mat-button-text-state-layer-color: var(--mat-sys-secondary);
+  --mat-button-outlined-label-text-color: var(--mat-sys-secondary);
+  --mat-button-outlined-state-layer-color: var(--mat-sys-secondary);
+  --mat-button-outlined-outline-color: var(--mat-sys-secondary);
 }
