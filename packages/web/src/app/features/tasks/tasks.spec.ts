@@ -1,7 +1,8 @@
 import { render, screen, waitFor, within } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Task } from '@todo/shared';
-import { harness, http, pressKey, profile, task, typeInto } from '../../testing';
+import { harness, http, profile, task, typeInto } from '../../testing';
+import { pressKey } from '../../testing';
 import { TasksPage } from './tasks.page';
 
 async function setup(items: Task[] = [], profile = {}, nextCursor: string | null = null) {
