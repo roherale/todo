@@ -47,4 +47,9 @@ describe('ProfileZoneDateAdapter', () => {
     for (const text of ['x2026-11-28', '2026-11-28abc', '26-11-28']) expect(a.isValid(a.parse(text)!)).toBe(false);
     expect(isoFromDay(a.parse(' 2026-11-28 ')!)).toBe('2026-11-28');
   });
+
+  it('UC-WEB-19: a year with fewer or more than four digits is invalid', () => {
+    const a = adapter('Europe/Madrid');
+    for (const text of ['126-11-28', '02026-11-28']) expect(a.isValid(a.parse(text)!)).toBe(false);
+  });
 });

@@ -588,4 +588,32 @@ describe('TasksPage', () => {
     timed.flush(task(), { status: 201, statusText: 'Created' });
     http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
+
+  it('UC-WEB-19: after a bad date and Save, no request goes out even after waiting, and the form and its title stay', async () => {
+    const { user, view } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Keep me');
+    await typeInto(screen.getByLabelText(/Due date/) as HTMLInputElement, 'banana');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await view.fixture.whenStable();
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await view.fixture.whenStable();
+    http().expectNone((r) => r.method === 'POST');
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect((screen.getByLabelText('Title') as HTMLInputElement).value).toBe('Keep me');
+    expect((await screen.findByRole('alert')).textContent).toContain('Due date');
+  });
+
+  it('UC-WEB-19: a due date typed with spaces around it is accepted and saved', async () => {
+    const { user } = await setup([], { timezone: 'America/Mexico_City' });
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await typeInto((await screen.findByLabelText('Title')) as HTMLInputElement, 'Spaces');
+    await typeInto(screen.getByLabelText(/Due date/) as HTMLInputElement, '  2026-11-28  ');
+    await user.click(screen.getByRole('checkbox', { name: 'All day' }));
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body).toMatchObject({ dueAt: '2026-11-28T00:00:00Z', dueAllDay: true });
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
 });
