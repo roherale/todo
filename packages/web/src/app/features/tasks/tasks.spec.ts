@@ -617,6 +617,213 @@ describe('TasksPage', () => {
     http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
 
+  const SET_STATUS = 'Set status for the selected tasks';
+  const bulkStatusPost = () => http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/status');
+  const statusText = () => screen.getByRole('status').textContent;
+
+  it('UC-WEB-20: the Set status select is only in the selection bar, while at least one task is selected', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user } = await setup([a]);
+    expect(screen.queryByRole('combobox', { name: SET_STATUS })).toBeNull();
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
+    expect(within(bar).getByRole('combobox', { name: SET_STATUS })).toBeTruthy();
+    await user.click(within(bar).getByRole('button', { name: 'Clear selection' }));
+    expect(screen.queryByRole('combobox', { name: SET_STATUS })).toBeNull();
+  });
+
+  it('UC-WEB-20: the select offers the five statuses and shows none as chosen', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const select = screen.getByRole('combobox', { name: SET_STATUS });
+    expect(select.textContent).toContain('Set status');
+    await user.click(select);
+    const options = (await screen.findAllByRole('option')).map((o) => o.textContent?.trim());
+    expect(options).toEqual(['New', 'Queued', 'In progress', 'Paused', 'Completed']);
+    expect(screen.queryAllByRole('option', { selected: true })).toHaveLength(0);
+  });
+
+  it('UC-WEB-20: choosing a status sends one request with exactly the selected ids and the status, and asks nothing first', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const c = task({ title: 'Gamma' });
+    const { user } = await setup([a, b, c]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select #${c.number} Gamma`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    const req = bulkStatusPost();
+    expect(req.request.body).toEqual({ refs: [a.id, c.id], status: 'paused' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    req.flush({ updated: 2 });
+  });
+
+  it('UC-WEB-20: it works with the keyboard alone and focus comes back to the select', async () => {
+    const a = task({ title: 'Alpha' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    const select = screen.getByRole('combobox', { name: SET_STATUS });
+    select.focus();
+    // The select reads the legacy key codes: Enter 13, down arrow 40.
+    const press = async (key: string, keyCode: number) => {
+      (document.activeElement ?? select).dispatchEvent(new KeyboardEvent('keydown', { key, code: key, keyCode, bubbles: true, cancelable: true }));
+      await view.fixture.whenStable();
+    };
+    await press('Enter', 13);
+    await screen.findByRole('listbox');
+    await press('ArrowDown', 40);
+    await press('Enter', 13);
+    const req = bulkStatusPost();
+    expect(['new', 'queued']).toContain((req.request.body as { status: string }).status);
+    req.flush({ updated: 1 });
+    await view.fixture.whenStable();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: SET_STATUS })));
+  });
+
+  it('UC-WEB-20: after a status is applied the select shows none as chosen, so the same status can be picked again', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    for (let i = 0; i < 2; i += 1) {
+      await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+      await user.click(await screen.findByRole('option', { name: 'Paused' }));
+      bulkStatusPost().flush({ updated: 1 });
+      await view.fixture.whenStable();
+      expect(screen.getByRole('combobox', { name: SET_STATUS }).textContent).toContain('Set status');
+    }
+  });
+
+  it('UC-WEB-21: success is announced in the status region with the server count, singular and plural, and the status label', async () => {
+    const a = task({ title: 'Alpha' });
+    const b = task({ title: 'Beta' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select all tasks on this page'));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'In progress' }));
+    bulkStatusPost().flush({ updated: 3 });
+    await view.fixture.whenStable();
+    expect(statusText()).toBe('3 tasks set to In progress');
+    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    expect(statusText()).toBe('1 task set to Completed');
+  });
+
+  it('UC-WEB-21: the rows change where they are, with no reload and no next page, and the selection stays', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const b = task({ title: 'Beta', status: 'new' });
+    const { user, view } = await setup([a, b], {}, 'more');
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    http().expectNone((r) => r.method === 'GET');
+    expect(screen.getByTestId(`task-${a.number}`).getAttribute('data-status')).toBe('paused');
+    expect(screen.getByRole('combobox', { name: `Status of #${a.number} Alpha` }).textContent).toContain('Paused');
+    expect(screen.getByTestId(`task-${b.number}`).getAttribute('data-status')).toBe('new');
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(screen.getAllByTestId(/^task-/)).toHaveLength(2);
+  });
+
+  it('UC-WEB-21: with a status filter, rows whose new status no longer matches leave, drop out of the selection, and nothing refills them', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const b = task({ title: 'Beta', status: 'new' });
+    const c = task({ title: 'Gamma', status: 'new' });
+    const { user, view } = await setup([a, b, c]);
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b, c], nextCursor: 'more' });
+    await view.fixture.whenStable();
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    bulkStatusPost().flush({ updated: 2 });
+    await view.fixture.whenStable();
+    expect(screen.queryByText('Alpha')).toBeNull();
+    expect(screen.queryByText('Beta')).toBeNull();
+    expect(screen.getByText('Gamma')).toBeTruthy();
+    expect(screen.getAllByTestId(/^task-/)).toHaveLength(1);
+    expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
+    expect(statusText()).toBe('2 tasks set to Completed');
+    http().expectNone((r) => r.method === 'GET');
+  });
+
+  it('UC-WEB-21: with a status filter, rows that still match stay and stay selected', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const b = task({ title: 'Beta', status: 'new' });
+    const { user, view } = await setup([a, b]);
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b], nextCursor: null });
+    await view.fixture.whenStable();
+    await user.click(pick('Select all tasks on this page'));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({ updated: 2 });
+    await view.fixture.whenStable();
+    expect(screen.getAllByTestId(/^task-/)).toHaveLength(2);
+    expect(screen.getByRole('region', { name: 'Actions for the selected tasks' }).textContent).toContain('2 selected');
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+  });
+
+  it('UC-WEB-21: when every selected row leaves, focus goes to Select all while rows remain, otherwise to the status filter', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const b = task({ title: 'Beta', status: 'new' });
+    const { user, view } = await setup([a, b]);
+    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b], nextCursor: null });
+    await view.fixture.whenStable();
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    await waitFor(() => expect(document.activeElement).toBe(pick('Select all tasks on this page')));
+    await user.click(pick('Select all tasks on this page'));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Completed' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Filter by status' })));
+  });
+
+  it('UC-WEB-21: a failed change shows an error and leaves the rows, the selection and the announcement as they were', async () => {
+    const a = task({ title: 'Alpha', status: 'new' });
+    const { user, view } = await setup([a]);
+    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
+    expect(screen.getByTestId(`task-${a.number}`).getAttribute('data-status')).toBe('new');
+    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(statusText()).toBe('1 selected');
+    http().expectNone((r) => r.method === 'GET');
+  });
+
+  it('UC-WEB-21: after a bulk change the row dropdown still changes one task, and the announcement gives way to the count', async () => {
+    const a = task({ number: 71, title: 'Alpha', status: 'new' });
+    const b = task({ number: 72, title: 'Beta', status: 'new' });
+    const { user, view } = await setup([a, b]);
+    await user.click(pick('Select #71 Alpha'));
+    await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    bulkStatusPost().flush({ updated: 1 });
+    await view.fixture.whenStable();
+    expect(statusText()).toBe('1 task set to Paused');
+    await user.click(pick('Select #72 Beta'));
+    expect(statusText()).toBe('2 selected');
+    await user.click(screen.getByRole('combobox', { name: 'Status of #72 Beta' }));
+    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    const patch = await pending('PATCH', `/api/v1/tasks/${b.id}`);
+    expect(patch.request.body).toEqual({ status: 'queued' });
+    patch.flush({ ...b, status: 'queued' });
+  });
+
   it('UC-WEB-22: New task and Edit open the same wide dialog, sized by the task dialog class', async () => {
     const row = task({ title: 'Wide' });
     const { user } = await setup([row]);

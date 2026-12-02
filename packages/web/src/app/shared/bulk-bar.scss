@@ -13,4 +13,8 @@
 @media (max-width: 640px) {
   :host { top: auto; bottom: 0; }
   .bar { margin: 0; }
+  // The count and Clear share the first row; the actions get the whole second row.
+  .count { order: 1; flex: 1; }
+  .clear { order: 2; }
+  .actions { order: 3; flex: 1 1 100%; }
 }

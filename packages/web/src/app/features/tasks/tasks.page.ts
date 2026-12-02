@@ -1,10 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
-import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatCheckbox, MatCheckboxModule } from '@angular/material/checkbox';
 import { MatDialog } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
-import { MatSelectModule } from '@angular/material/select';
+import { MatSelect, MatSelectModule } from '@angular/material/select';
 import { PAGE_SIZES, TASK_STATUSES, type CreateTaskBody, type Task, type TaskStatus } from '@todo/shared';
 import { firstValueFrom } from 'rxjs';
 import { ProfileStore } from '../../core/profile.store';
@@ -24,6 +24,7 @@ export class TasksPage implements OnInit {
   private readonly api = inject(TasksApi);
   private readonly dialog = inject(MatDialog);
   private readonly store = inject(ProfileStore);
+  private readonly injector = inject(Injector);
 
   protected readonly statuses = TASK_STATUSES;
   protected readonly labels = STATUS_LABELS;
@@ -39,6 +40,17 @@ export class TasksPage implements OnInit {
   protected readonly pageTasks = computed(() => this.tasks().slice(this.pageStart()));
   protected readonly allSelected = computed(() => this.pageTasks().length > 0 && this.pageTasks().every((t) => this.selection.has(t.id)));
   protected readonly someSelected = computed(() => !this.allSelected() && this.pageTasks().some((t) => this.selection.has(t.id)));
+  /** The status picked in the bar while its request is in flight; null again once it is done, so the same status can be picked again. */
+  protected readonly bulkStatus = signal<TaskStatus | null>(null);
+  private readonly done = signal<{ text: string; remaining: number } | null>(null);
+  /** What was just done, shown to assistive technology until the number selected changes. */
+  protected readonly announcement = computed(() => {
+    const done = this.done();
+    return done && done.remaining === this.selection.count() ? done.text : '';
+  });
+  private readonly setStatusControl = viewChild<MatSelect>('setStatus');
+  private readonly selectAllControl = viewChild<MatCheckbox>('selectAll');
+  private readonly statusFilterControl = viewChild<MatSelect>('statusFilter');
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loaded = signal(false);
   protected readonly timeZone = computed(() => this.store.profile()?.timezone ?? 'UTC');
@@ -157,6 +169,54 @@ export class TasksPage implements OnInit {
       },
       error: () => this.error.set('Could not move the selected tasks to the trash. Nothing was changed.'),
     });
+  }
+
+  /**
+   * Sets one status on every selected task. There is no confirmation (it can be changed back) and no
+   * reload: the rows are updated where they are, and rows the status filter no longer matches leave.
+   */
+  protected setStatusSelected(status: TaskStatus): void {
+    const refs = this.selection.ids();
+    if (refs.length === 0) return;
+    this.error.set('');
+    this.done.set(null);
+    this.bulkStatus.set(status);
+    this.api.bulkStatus(refs, status).subscribe({
+      next: ({ updated }) => {
+        const chosen = new Set(refs);
+        const filter = this.selectedStatuses();
+        const stays = filter.length === 0 || filter.includes(status);
+        if (stays) {
+          this.tasks.update((current) => current.map((t) => (chosen.has(t.id) ? { ...t, status } : t)));
+        } else {
+          // Every selected row has the same new status, so they all leave together.
+          const before = this.tasks();
+          this.pageStart.set(before.slice(0, this.pageStart()).filter((t) => !chosen.has(t.id)).length);
+          this.tasks.set(before.filter((t) => !chosen.has(t.id)));
+          this.selection.clear();
+        }
+        this.done.set({ text: `${updated} ${updated === 1 ? 'task' : 'tasks'} set to ${this.labels[status]}`, remaining: this.selection.count() });
+        this.bulkStatus.set(null);
+        this.focusAfterBulkStatus();
+      },
+      error: () => {
+        this.bulkStatus.set(null);
+        this.error.set('Could not change the status of the selected tasks. Nothing was changed.');
+        this.focusAfterBulkStatus();
+      },
+    });
+  }
+
+  /** Back to the select while the bar is still there; otherwise to the next sensible control. */
+  private focusAfterBulkStatus(): void {
+    afterNextRender(
+      () => {
+        const target =
+          this.selection.count() > 0 ? this.setStatusControl() : this.pageTasks().length > 0 ? this.selectAllControl() : this.statusFilterControl();
+        target?.focus();
+      },
+      { injector: this.injector },
+    );
   }
 
   protected trash(task: Task): void {

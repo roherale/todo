@@ -5,7 +5,7 @@
 <div class="filters">
   <mat-form-field appearance="outline">
     <mat-label>Status</mat-label>
-    <mat-select multiple placeholder="All statuses" aria-label="Filter by status" [value]="selectedStatuses()" (valueChange)="setStatuses($event)">
+    <mat-select #statusFilter multiple placeholder="All statuses" aria-label="Filter by status" [value]="selectedStatuses()" (valueChange)="setStatuses($event)">
       @for (s of statuses; track s) {
         <mat-option [value]="s">{{ labels[s] }}</mat-option>
       }
@@ -27,11 +27,25 @@
 @if (loaded() && tasks().length === 0) {
   <p>No tasks yet.</p>
 }
-<app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+<app-bulk-bar [count]="selection.count()" [announcement]="announcement()" (cleared)="selection.clear()">
   <button mat-flat-button type="button" (click)="trashSelected()">Move to trash</button>
+  <mat-form-field class="set-status" appearance="outline" subscriptSizing="dynamic">
+    <mat-select
+      #setStatus
+      placeholder="Set status"
+      aria-label="Set status for the selected tasks"
+      [value]="bulkStatus()"
+      (valueChange)="setStatusSelected($event)"
+    >
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ labels[s] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
 </app-bulk-bar>
 @if (pageTasks().length > 0) {
   <mat-checkbox
+    #selectAll
     class="select-all"
     aria-label="Select all tasks on this page"
     [checked]="allSelected()"
