@@ -11,3 +11,4 @@
 | UC-OPS-05 | Unhandled errors return `500` problem+json with no stack trace or internal message in the body. The details go only to the logs. |
 | UC-OPS-06 | Responses include a `Content-Security-Policy` header containing `img-src 'self' https:`. |
 | UC-OPS-07 | On `SIGTERM` the server stops accepting new connections, lets in-flight requests finish, closes the database pool, and exits with code 0. |
+| UC-OPS-08 | A request body that is not valid JSON, or is larger than the allowed size, is answered with `400` (`413` when too large) and a generic problem+json body that does not echo the body, on every endpoint that reads a body; nothing changes. Unhandled errors still return `500` (UC-OPS-05 is unchanged). |
