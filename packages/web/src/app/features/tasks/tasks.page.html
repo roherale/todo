@@ -1,0 +1,80 @@
+<div class="bar">
+  <h1>Tasks</h1>
+  <button mat-flat-button (click)="create()">New task</button>
+</div>
+<div class="filters">
+  <mat-form-field appearance="outline">
+    <mat-label>Status</mat-label>
+    <mat-select multiple placeholder="All statuses" aria-label="Filter by status" [value]="selectedStatuses()" (valueChange)="setStatuses($event)">
+      @for (s of statuses; track s) {
+        <mat-option [value]="s">{{ labels[s] }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+  <button mat-stroked-button class="hide-completed" type="button" (click)="hideCompleted()">Hide completed</button>
+  <mat-form-field appearance="outline">
+    <mat-label>Page size</mat-label>
+    <mat-select aria-label="Page size" [value]="pageSize()" (valueChange)="setPageSize($event)">
+      @for (n of pageSizes; track n) {
+        <mat-option [value]="n">{{ n }}</mat-option>
+      }
+    </mat-select>
+  </mat-form-field>
+</div>
+@if (error()) {
+  <p class="error" role="alert">{{ error() }}</p>
+}
+@if (loaded() && tasks().length === 0) {
+  <p>No tasks yet.</p>
+}
+<app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
+  <button mat-flat-button type="button" (click)="trashSelected()">Move to trash</button>
+</app-bulk-bar>
+@if (pageTasks().length > 0) {
+  <mat-checkbox
+    class="select-all"
+    aria-label="Select all tasks on this page"
+    [checked]="allSelected()"
+    [indeterminate]="someSelected()"
+    (change)="selectPage($event.checked)"
+    >Select all on this page</mat-checkbox
+  >
+}
+<ul class="tasks">
+  @for (task of tasks(); track task.id) {
+    <li [class.overdue]="overdue(task)" [class.selected]="selection.has(task.id)" [attr.data-status]="task.status" [attr.data-testid]="'task-' + task.number">
+      <mat-checkbox
+        class="pick"
+        [aria-label]="'Select #' + task.number + ' ' + task.title"
+        [checked]="selection.has(task.id)"
+        (change)="selection.toggle(task.id, $event.checked)"
+      />
+      <span class="number">#{{ task.number }}</span>
+      <span class="title">{{ task.title }}</span>
+      <mat-form-field class="status" appearance="outline" subscriptSizing="dynamic">
+        <mat-select
+          [aria-label]="'Status of #' + task.number + ' ' + task.title"
+          [value]="pending()[task.id] ?? task.status"
+          (valueChange)="changeStatus(task, $event)"
+        >
+          @for (s of statuses; track s) {
+            <mat-option [value]="s">{{ labels[s] }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <span class="due">
+        @if (task.dueAt) {
+          {{ task | due: timeZone() }}
+          @if (overdue(task)) {
+            <span class="overdue-flag" role="img" aria-label="Overdue">Overdue</span>
+          }
+        }
+      </span>
+      <button mat-button (click)="edit(task)">Edit</button>
+      <button mat-button (click)="trash(task)">Move to trash</button>
+    </li>
+  }
+</ul>
+@if (nextCursor()) {
+  <button mat-stroked-button (click)="more()">Load more</button>
+}

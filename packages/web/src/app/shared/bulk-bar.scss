@@ -1,0 +1,16 @@
+:host { display: block; position: sticky; top: 0; z-index: 2; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; padding: 8px 16px;
+  background: var(--todo-navy); color: var(--todo-navy-ink);
+  --mat-button-text-label-text-color: var(--todo-navy-ink);
+  --mat-button-text-state-layer-color: var(--todo-navy-ink);
+  --mat-button-outlined-label-text-color: var(--todo-navy-ink);
+  --mat-button-outlined-outline-color: var(--todo-navy-ink);
+}
+.count { font-family: var(--todo-font-label, inherit); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+@media (max-width: 640px) {
+  :host { top: auto; bottom: 0; }
+  .bar { margin: 0; }
+}
