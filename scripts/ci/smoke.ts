@@ -84,9 +84,16 @@ export async function runSmoke(baseUrl: string, names: string[], options: SmokeO
 
 const DEFAULT_DELAY_MS = 5000;
 
-/** The pause between attempts: SMOKE_DELAY_MS when it is a whole number of milliseconds, otherwise 5000. */
+const MAX_DELAY_MS = 60_000;
+
+/**
+ * The pause between attempts: SMOKE_DELAY_MS when it is a whole number of milliseconds from 0 to 60000,
+ * otherwise 5000. (A timer above 2^31-1 ms would silently run after 1 ms, so a huge value must not pass.)
+ */
 export function smokeDelayMs(value: string | undefined): number {
-  return value !== undefined && /^\d+$/.test(value) ? Number(value) : DEFAULT_DELAY_MS;
+  if (value === undefined || !/^\d{1,5}$/.test(value)) return DEFAULT_DELAY_MS;
+  const ms = Number(value);
+  return ms <= MAX_DELAY_MS ? ms : DEFAULT_DELAY_MS;
 }
 
 async function main(): Promise<void> {
