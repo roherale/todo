@@ -60,6 +60,12 @@ export const BULK_MAX = 100;
 export const BulkRefsBodySchema = z.object({ refs: z.array(z.uuid()).min(1).max(BULK_MAX) }).strict();
 export type BulkRefsBody = z.infer<typeof BulkRefsBodySchema>;
 
+/** The body of the bulk status change: the same refs, and the one status they all get. */
+export const BulkStatusBodySchema = z
+  .object({ refs: z.array(z.uuid()).min(1).max(BULK_MAX), status: TaskStatusSchema })
+  .strict();
+export type BulkStatusBody = z.infer<typeof BulkStatusBodySchema>;
+
 export const TaskSchema = z.object({
   id: z.string(),
   number: z.number().int(),

@@ -7,6 +7,7 @@ export {
   UpdateTaskBodySchema,
   ListTasksQuerySchema,
   BulkRefsBodySchema,
+  BulkStatusBodySchema,
   BULK_MAX,
   TaskSchema,
   DueAtSchema,
@@ -15,6 +16,7 @@ export {
   type UpdateTaskBody,
   type ListTasksQuery,
   type BulkRefsBody,
+  type BulkStatusBody,
   type Task,
   type TaskPage,
 } from './tasks/task.js';

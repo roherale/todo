@@ -1,6 +1,6 @@
 # UC-ISO: users can never see or touch each other's data
 
-**Status:** Approved (2026-11-26). Changes and additions from the owner feedback batch approved 2026-12-01. Rows marked **[Draft]** are proposed additions that the owner has not approved yet: no code is written for them until they are.
+**Status:** Approved (2026-11-26). Changes and additions from the owner feedback batch approved 2026-12-01.
 
 This is the core requirement of the project. These tests live in `packages/api/test/` and run against real Postgres, with users A and B each holding tasks, including tasks in the trash.
 
@@ -16,4 +16,4 @@ This is the core requirement of the project. These tests live in `packages/api/t
 | UC-ISO-08 | Every repository method requires an `ownerId` and includes it in the SQL `WHERE` clause. The mutation-testing suite must kill a mutant that removes the owner condition. |
 | UC-ISO-09 | User B sending any bulk request (UC-TRASH-13) that names one of A's tasks gets `404`, and nothing changes: not A's task, and not B's own tasks named in the same request. This holds for trash, restore and purge, and for A's tasks in or out of the trash. |
 | UC-ISO-10 | A list with repeated `?status=` values (UC-TASK-10) never returns another user's tasks, whatever the combination of statuses, `dueBefore`, limit and cursor. |
-| UC-ISO-11 | **[Draft]** User B sending a bulk status change (UC-TASK-20) that names one of A's tasks gets `404`, and nothing changes: not A's task, and not B's own tasks named in the same request. This holds for A's tasks in or out of the trash. |
+| UC-ISO-11 | User B sending a bulk status change (UC-TASK-20) that names one of A's tasks gets `404`, and nothing changes: not A's task, and not B's own tasks named in the same request. This holds for A's tasks in or out of the trash. |
