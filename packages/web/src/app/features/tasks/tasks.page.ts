@@ -11,7 +11,7 @@ import { ProfileStore } from '../../core/profile.store';
 import { BulkBar } from '../../shared/bulk-bar';
 import { DuePipe, isOverdue } from '../../shared/due';
 import { RowSelection } from '../../shared/selection';
-import { STATUS_LABELS, TaskFormDialog, type TaskFormData } from './task-form.dialog';
+import { STATUS_LABELS, TASK_DIALOG_CLASS, TaskFormDialog, type TaskFormData } from './task-form.dialog';
 import { TasksApi } from './tasks.api';
 
 @Component({
@@ -118,7 +118,7 @@ export class TasksPage implements OnInit {
 
   private async form(task?: Task): Promise<CreateTaskBody | undefined> {
     const data: TaskFormData = { timeZone: this.timeZone(), ...(task ? { task } : {}) };
-    const ref = this.dialog.open<TaskFormDialog, TaskFormData, CreateTaskBody>(TaskFormDialog, { data });
+    const ref = this.dialog.open<TaskFormDialog, TaskFormData, CreateTaskBody>(TaskFormDialog, { data, panelClass: TASK_DIALOG_CLASS, width: '640px' });
     return firstValueFrom(ref.afterClosed());
   }
 

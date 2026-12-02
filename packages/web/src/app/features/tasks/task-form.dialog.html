@@ -6,7 +6,7 @@
   </mat-form-field>
   <mat-form-field appearance="outline">
     <mat-label>Notes</mat-label>
-    <textarea matInput name="notes" rows="3" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
+    <textarea matInput name="notes" rows="4" [ngModel]="notes()" (ngModelChange)="notes.set($event)"></textarea>
   </mat-form-field>
   <mat-form-field appearance="outline">
     <mat-label>Status</mat-label>
@@ -16,32 +16,34 @@
       }
     </mat-select>
   </mat-form-field>
-  <mat-form-field appearance="outline">
-    <mat-label>Due date ({{ data.timeZone }})</mat-label>
-    <input
-      #dueInput
-      matInput
-      name="dueDate"
-      placeholder="YYYY-MM-DD"
-      [matDatepicker]="picker"
-      [ngModel]="dueDay()"
-      (ngModelChange)="setDueDay($event)"
-      [attr.aria-invalid]="dueError() ? 'true' : null"
-      [attr.aria-describedby]="dueError() ? 'due-error' : null"
-    />
-    <mat-datepicker-toggle matIconSuffix [for]="picker" />
-    <mat-datepicker #picker />
-  </mat-form-field>
+  <div class="when" [class.single]="allDay()">
+    <mat-form-field appearance="outline">
+      <mat-label>Due date ({{ data.timeZone }})</mat-label>
+      <input
+        #dueInput
+        matInput
+        name="dueDate"
+        placeholder="YYYY-MM-DD"
+        [matDatepicker]="picker"
+        [ngModel]="dueDay()"
+        (ngModelChange)="setDueDay($event)"
+        [attr.aria-invalid]="dueError() ? 'true' : null"
+        [attr.aria-describedby]="dueError() ? 'due-error' : null"
+      />
+      <mat-datepicker-toggle matIconSuffix [for]="picker" />
+      <mat-datepicker #picker />
+    </mat-form-field>
+    @if (!allDay()) {
+      <mat-form-field appearance="outline">
+        <mat-label>Due time</mat-label>
+        <input matInput type="time" name="dueTime" [ngModel]="dueTime()" (ngModelChange)="dueTime.set($event)" />
+      </mat-form-field>
+    }
+  </div>
   @if (dueError()) {
     <p id="due-error" class="error" role="alert">{{ dueError() }}</p>
   }
   <mat-checkbox name="allDay" [checked]="allDay()" (change)="allDay.set($event.checked)">All day</mat-checkbox>
-  @if (!allDay()) {
-    <mat-form-field appearance="outline">
-      <mat-label>Due time</mat-label>
-      <input matInput type="time" name="dueTime" [ngModel]="dueTime()" (ngModelChange)="dueTime.set($event)" />
-    </mat-form-field>
-  }
   @if (error()) {
     <p class="error" role="alert">{{ error() }}</p>
   }

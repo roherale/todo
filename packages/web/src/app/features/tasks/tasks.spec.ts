@@ -616,4 +616,49 @@ describe('TasksPage', () => {
     create.flush(task(), { status: 201, statusText: 'Created' });
     http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
+
+  it('UC-WEB-22: New task and Edit open the same wide dialog, sized by the task dialog class', async () => {
+    const row = task({ title: 'Wide' });
+    const { user } = await setup([row]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    await screen.findByLabelText('Title');
+    const pane = () => document.querySelector('.cdk-overlay-pane') as HTMLElement;
+    expect(pane().classList.contains('todo-task-dialog')).toBe(true);
+    expect(pane().style.width).toBe('640px');
+    await user.click(screen.getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    await screen.findByLabelText('Title');
+    expect(pane().classList.contains('todo-task-dialog')).toBe(true);
+    expect(pane().style.width).toBe('640px');
+  });
+
+  it('UC-WEB-22: the due date and time share one row and the notes field has four rows; All day leaves the date alone in its row', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const date = (await screen.findByLabelText(/Due date/)) as HTMLInputElement;
+    const time = screen.getByLabelText('Due time') as HTMLInputElement;
+    const row = date.closest('.when') as HTMLElement;
+    expect(row).toBeTruthy();
+    expect(row.contains(time)).toBe(true);
+    expect(row.classList.contains('single')).toBe(false);
+    expect((screen.getByLabelText('Notes') as HTMLTextAreaElement).rows).toBe(4);
+    await user.click(screen.getByRole('checkbox', { name: 'All day' }));
+    expect(screen.queryByLabelText('Due time')).toBeNull();
+    expect(row.classList.contains('single')).toBe(true);
+  });
+
+  it('UC-WEB-22: the title and the Cancel and Save buttons are direct parts of the dialog, outside the scrolling fields', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const dialog = await screen.findByRole('dialog');
+    const content = dialog.querySelector('mat-dialog-content')!;
+    const title = dialog.querySelector('[mat-dialog-title]')!;
+    const actions = dialog.querySelector('mat-dialog-actions')!;
+    expect(content.contains(title)).toBe(false);
+    expect(content.contains(actions)).toBe(false);
+    expect(actions.contains(screen.getByRole('button', { name: 'Save' }))).toBe(true);
+    expect(actions.contains(screen.getByRole('button', { name: 'Cancel' }))).toBe(true);
+    expect(content.contains(screen.getByLabelText('Title'))).toBe(true);
+  });
 });
