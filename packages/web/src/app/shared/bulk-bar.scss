@@ -18,3 +18,9 @@
   .clear { order: 2; }
   .actions { order: 3; flex: 1 1 100%; }
 }
+// A phone held sideways is short: the whole bar stays on one line.
+@media (min-width: 641px) and (max-width: 959px) {
+  .bar { flex-wrap: nowrap; column-gap: 12px; }
+  .actions { flex-wrap: nowrap; }
+  .count, .clear { flex: none; white-space: nowrap; }
+}

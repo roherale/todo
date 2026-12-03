@@ -1046,3 +1046,25 @@ describe('TasksPage without task numbers', () => {
     expect(shown()).not.toContain('4712');
   });
 });
+
+describe('TasksPage on a phone held sideways', () => {
+  const LONG_TITLE = 'Responder al casero sobre el contrato de arrendamiento del departamento nuevo antes de fin de mes';
+
+  it('UC-WEB-29: an overdue row with a long title keeps the full title in its names, its date and mark, and labelled buttons', async () => {
+    await setup([task({ title: LONG_TITLE, dueAt: '2020-01-01T18:00:00.000Z' })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByRole('checkbox', { name: `Select ${LONG_TITLE}` })).toBeTruthy();
+    expect(within(row).getByRole('combobox', { name: `Status of ${LONG_TITLE}` })).toBeTruthy();
+    expect(row.textContent).toContain('2020-01-01 12:00');
+    expect(within(row).getByRole('img', { name: 'Overdue' })).toBeTruthy();
+    expect(within(row).getByRole('button', { name: 'Edit' }).textContent?.trim()).toBe('Edit');
+    expect(within(row).getByRole('button', { name: 'Move to trash' }).textContent?.trim()).toBe('Move to trash');
+  });
+
+  it('UC-WEB-29: a row without a due date is marked so its title can be centred, and a dated row is not', async () => {
+    await setup([task({ title: 'Undated' }), task({ title: 'Dated', dueAt: '2999-01-01T18:00:00.000Z' })]);
+    const [undated, dated] = screen.getAllByRole('listitem');
+    expect(undated!.classList.contains('no-due')).toBe(true);
+    expect(dated!.classList.contains('no-due')).toBe(false);
+  });
+});

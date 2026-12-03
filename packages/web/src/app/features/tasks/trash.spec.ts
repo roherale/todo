@@ -311,3 +311,16 @@ describe('TrashPage without task numbers', () => {
     expect(shown()).not.toContain('4713');
   });
 });
+
+describe('TrashPage on a phone held sideways', () => {
+  it('UC-WEB-29: a row keeps the full title in its name, its date, the Void tag and labelled buttons', async () => {
+    const title = 'Responder al casero sobre el contrato de arrendamiento del departamento nuevo antes de fin de mes';
+    await setup([task({ title, dueAt: '2999-01-01T18:00:00.000Z' })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByRole('checkbox', { name: `Select ${title}` })).toBeTruthy();
+    expect(row.textContent).toContain('2999-01-01 12:00');
+    expect(within(row).getByText('Void')).toBeTruthy();
+    expect(within(row).getByRole('button', { name: 'Restore' }).textContent?.trim()).toBe('Restore');
+    expect(within(row).getByRole('button', { name: 'Delete permanently' }).textContent?.trim()).toBe('Delete permanently');
+  });
+});
