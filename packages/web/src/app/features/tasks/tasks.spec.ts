@@ -18,13 +18,13 @@ async function setup(items: Task[] = [], profile = {}, nextCursor: string | null
 const pending = (method: string, url: string) => waitFor(() => http().expectOne((r) => r.method === method && r.url === url));
 
 describe('TasksPage', () => {
-  it('UC-WEB-05: lists tasks with number, title, status and due date, newest first as the API returns them', async () => {
+  it('UC-WEB-05: lists tasks with title, status and due date, newest first as the API returns them', async () => {
     const newer = task({ number: 12, title: 'Newer', status: 'in_progress', dueAt: '2999-01-01T18:00:00.000Z' });
     const older = task({ number: 3, title: 'Older' });
     await setup([newer, older]);
     const rows = screen.getAllByRole('listitem');
     expect(rows).toHaveLength(2);
-    expect(within(rows[0]!).getByText('#12')).toBeTruthy();
+    expect(within(rows[0]!).queryByText('#12')).toBeNull();
     expect(within(rows[0]!).getByText('Newer')).toBeTruthy();
     expect(within(rows[0]!).getByText('In progress')).toBeTruthy();
     expect(rows[0]!.textContent).toContain('2999-01-01 12:00');
@@ -222,7 +222,7 @@ describe('TasksPage', () => {
   it('UC-WEB-18: each row has a status dropdown labelled with the task number that sends only the status', async () => {
     const row = task({ number: 7, title: 'Pay rent', status: 'new' });
     const { user, view } = await setup([row]);
-    await user.click(screen.getByRole('combobox', { name: 'Status of #7 Pay rent' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Pay rent' }));
     await user.click(await screen.findByRole('option', { name: 'In progress' }));
     const patch = await pending('PATCH', `/api/v1/tasks/${row.id}`);
     expect(patch.request.body).toEqual({ status: 'in_progress' });
@@ -234,7 +234,7 @@ describe('TasksPage', () => {
   it('UC-WEB-18: choosing the current status sends nothing', async () => {
     const row = task({ number: 8, title: 'Same', status: 'queued' });
     const { user } = await setup([row]);
-    await user.click(screen.getByRole('combobox', { name: 'Status of #8 Same' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Same' }));
     await user.click(await screen.findByRole('option', { name: 'Queued' }));
     http().expectNone((r) => r.method === 'PATCH');
   });
@@ -246,7 +246,7 @@ describe('TasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [stay, leave], nextCursor: 'more' });
     await view.fixture.whenStable();
-    await user.click(screen.getByRole('combobox', { name: 'Status of #22 Leaves' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Leaves' }));
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     (await pending('PATCH', `/api/v1/tasks/${leave.id}`)).flush({ ...leave, status: 'completed' });
     await view.fixture.whenStable();
@@ -258,14 +258,14 @@ describe('TasksPage', () => {
   it('UC-WEB-18: after a successful change the dropdown follows the list again, not the earlier pick', async () => {
     const row = task({ number: 31, title: 'Follows', status: 'new' });
     const { user, view } = await setup([row]);
-    await user.click(screen.getByRole('combobox', { name: 'Status of #31 Follows' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Follows' }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     (await pending('PATCH', `/api/v1/tasks/${row.id}`)).flush({ ...row, status: 'paused' });
     await view.fixture.whenStable();
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [{ ...row, status: 'new' }], nextCursor: null });
     await view.fixture.whenStable();
-    expect(screen.getByRole('combobox', { name: 'Status of #31 Follows' }).textContent).toContain('New');
+    expect(screen.getByRole('combobox', { name: 'Status of Follows' }).textContent).toContain('New');
   });
 
   it('UC-WEB-05: Load more keeps the same selected statuses and adds the cursor', async () => {
@@ -287,12 +287,12 @@ describe('TasksPage', () => {
   it('UC-WEB-18: a failed status change shows an error and the dropdown goes back to the old status', async () => {
     const row = task({ number: 9, title: 'Fails', status: 'new' });
     const { user, view } = await setup([row]);
-    await user.click(screen.getByRole('combobox', { name: 'Status of #9 Fails' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Fails' }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     (await pending('PATCH', `/api/v1/tasks/${row.id}`)).flush({}, { status: 500, statusText: 'Server Error' });
     await view.fixture.whenStable();
-    expect((await screen.findByRole('alert')).textContent).toContain('#9');
-    expect(screen.getByRole('combobox', { name: 'Status of #9 Fails' }).textContent).toContain('New');
+    expect((await screen.findByRole('alert')).textContent).toContain('Fails');
+    expect(screen.getByRole('combobox', { name: 'Status of Fails' }).textContent).toContain('New');
   });
   const pick = (name: string) => screen.getByRole('checkbox', { name }) as HTMLInputElement;
 
@@ -300,13 +300,13 @@ describe('TasksPage', () => {
     const a = task({ number: 31, title: 'Alpha' });
     const b = task({ number: 32, title: 'Beta' });
     const { user } = await setup([a, b]);
-    await user.click(pick('Select #31 Alpha'));
-    expect(pick('Select #31 Alpha').checked).toBe(true);
-    expect(pick('Select #32 Beta').checked).toBe(false);
+    await user.click(pick('Select Alpha'));
+    expect(pick('Select Alpha').checked).toBe(true);
+    expect(pick('Select Beta').checked).toBe(false);
     expect(pick('Select all tasks on this page').indeterminate).toBe(true);
     await user.click(pick('Select all tasks on this page'));
-    expect(pick('Select #31 Alpha').checked).toBe(true);
-    expect(pick('Select #32 Beta').checked).toBe(true);
+    expect(pick('Select Alpha').checked).toBe(true);
+    expect(pick('Select Beta').checked).toBe(true);
     expect(pick('Select all tasks on this page').indeterminate).toBe(false);
   });
 
@@ -314,8 +314,8 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha' });
     const b = task({ title: 'Beta' });
     const { user, view } = await setup([a, b]);
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Beta`));
     expect(screen.getByRole('status').textContent).toContain('2 selected');
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Move to trash' }));
@@ -331,43 +331,43 @@ describe('TasksPage', () => {
   it('UC-WEB-17: a failed bulk action shows an error, keeps the selection and does not reload', async () => {
     const a = task({ title: 'Alpha' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Move to trash' }));
     http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/trash').flush({}, { status: 500, statusText: 'Server Error' });
     await view.fixture.whenStable();
     expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
     http().expectNone((r) => r.method === 'GET');
   });
 
   it('UC-WEB-17: the selection is cleared when the status filter or the page size changes', async () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a], nextCursor: null });
-    await waitFor(() => expect(pick(`Select #${a.number} Alpha`).checked).toBe(false));
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await waitFor(() => expect(pick(`Select Alpha`).checked).toBe(false));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: 'Page size' }));
     await user.click(await screen.findByRole('option', { name: '50' }));
     http().expectOne((r) => r.method === 'PATCH' && r.url === '/api/v1/profile').flush({ ...profile, pageSize: 50 });
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a], nextCursor: null });
-    await waitFor(() => expect(pick(`Select #${a.number} Alpha`).checked).toBe(false));
+    await waitFor(() => expect(pick(`Select Alpha`).checked).toBe(false));
   });
 
   it('UC-WEB-17: loading the next page clears the selection and select-all covers only that page', async () => {
     const a = task({ title: 'Page one' });
     const b = task({ title: 'Page two' });
     const { user, view } = await setup([a], {}, 'next');
-    await user.click(pick(`Select #${a.number} Page one`));
+    await user.click(pick(`Select Page one`));
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.get('cursor') === 'next').flush({ items: [b], nextCursor: null });
     await view.fixture.whenStable();
-    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+    expect(pick(`Select Page one`).checked).toBe(false);
     await user.click(pick('Select all tasks on this page'));
-    expect(pick(`Select #${b.number} Page two`).checked).toBe(true);
-    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+    expect(pick(`Select Page two`).checked).toBe(true);
+    expect(pick(`Select Page one`).checked).toBe(false);
   });
 
   it('UC-WEB-18: a row that leaves the list after a status change is dropped from the selection', async () => {
@@ -377,9 +377,9 @@ describe('TasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [stay, leave], nextCursor: null });
     await view.fixture.whenStable();
-    await user.click(pick('Select #41 Stays'));
-    await user.click(pick('Select #42 Leaves'));
-    await user.click(screen.getByRole('combobox', { name: 'Status of #42 Leaves' }));
+    await user.click(pick('Select Stays'));
+    await user.click(pick('Select Leaves'));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Leaves' }));
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     (await pending('PATCH', `/api/v1/tasks/${leave.id}`)).flush({ ...leave, status: 'completed' });
     await view.fixture.whenStable();
@@ -423,8 +423,8 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha' });
     const b = task({ title: 'Beta' });
     const { user } = await setup([a, b]);
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Beta`));
     const all = pick('Select all tasks on this page');
     expect(all.checked).toBe(true);
     expect(all.indeterminate).toBe(false);
@@ -437,18 +437,18 @@ describe('TasksPage', () => {
     const { user } = await setup([a, b]);
     await user.click(pick('Select all tasks on this page'));
     await user.click(pick('Select all tasks on this page'));
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
-    expect(pick(`Select #${b.number} Beta`).checked).toBe(false);
+    expect(pick(`Select Alpha`).checked).toBe(false);
+    expect(pick(`Select Beta`).checked).toBe(false);
     expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
   });
 
   it('UC-WEB-14: Clear empties the selection and hides the bar', async () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Clear selection' }));
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
+    expect(pick(`Select Alpha`).checked).toBe(false);
     expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
   });
 
@@ -456,14 +456,14 @@ describe('TasksPage', () => {
     const a = task({ number: 51, title: 'Alpha', status: 'new' });
     const b = task({ number: 52, title: 'Beta', status: 'new' });
     const { user, view } = await setup([a, b]);
-    await user.click(pick('Select #51 Alpha'));
-    await user.click(pick('Select #52 Beta'));
-    await user.click(screen.getByRole('combobox', { name: 'Status of #51 Alpha' }));
+    await user.click(pick('Select Alpha'));
+    await user.click(pick('Select Beta'));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Alpha' }));
     await user.click(await screen.findByRole('option', { name: 'Queued' }));
     (await pending('PATCH', `/api/v1/tasks/${a.id}`)).flush({ ...a, status: 'queued' });
     await view.fixture.whenStable();
     expect(screen.getByRole('status').textContent).toContain('2 selected');
-    expect(pick('Select #51 Alpha').checked).toBe(true);
+    expect(pick('Select Alpha').checked).toBe(true);
   });
 
   it('UC-WEB-17: after a reload the selection keeps only the rows that are still listed', async () => {
@@ -476,15 +476,15 @@ describe('TasksPage', () => {
     (await pending('PATCH', `/api/v1/tasks/${a.id}`)).flush(a);
     http().expectOne((r) => r.method === 'GET' && r.url === '/api/v1/tasks').flush({ items: [b], nextCursor: null });
     await waitFor(() => expect(screen.getByRole('status').textContent).toContain('1 selected'));
-    expect(pick(`Select #${b.number} Beta`).checked).toBe(true);
+    expect(pick(`Select Beta`).checked).toBe(true);
   });
 
   it('UC-WEB-17: trashing a single selected row also takes it out of the selection', async () => {
     const a = task({ title: 'Alpha' });
     const b = task({ title: 'Beta' });
     const { user, view } = await setup([a, b]);
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Beta`));
     await user.click(within(screen.getByTestId(`task-${a.number}`)).getByRole('button', { name: 'Move to trash' }));
     http().expectOne((r) => r.method === 'DELETE' && r.url === `/api/v1/tasks/${a.id}`).flush(null, { status: 204, statusText: 'No Content' });
     await view.fixture.whenStable();
@@ -625,7 +625,7 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
     expect(screen.queryByRole('combobox', { name: SET_STATUS })).toBeNull();
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     expect(within(bar).getByRole('combobox', { name: SET_STATUS })).toBeTruthy();
     await user.click(within(bar).getByRole('button', { name: 'Clear selection' }));
@@ -635,7 +635,7 @@ describe('TasksPage', () => {
   it('UC-WEB-20: the select offers the five statuses and shows none as chosen', async () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const select = screen.getByRole('combobox', { name: SET_STATUS });
     expect(select.textContent).toContain('Set status');
     await user.click(select);
@@ -649,8 +649,8 @@ describe('TasksPage', () => {
     const b = task({ title: 'Beta' });
     const c = task({ title: 'Gamma' });
     const { user } = await setup([a, b, c]);
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${c.number} Gamma`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Gamma`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     const req = bulkStatusPost();
@@ -662,7 +662,7 @@ describe('TasksPage', () => {
   it('UC-WEB-20: it works with the keyboard alone and focus comes back to the select', async () => {
     const a = task({ title: 'Alpha' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const select = screen.getByRole('combobox', { name: SET_STATUS });
     select.focus();
     // The select reads the legacy key codes: Enter 13, down arrow 40.
@@ -684,7 +684,7 @@ describe('TasksPage', () => {
   it('UC-WEB-20: after a status is applied the select shows none as chosen, so the same status can be picked again', async () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     for (let i = 0; i < 2; i += 1) {
       await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
       await user.click(await screen.findByRole('option', { name: 'Paused' }));
@@ -704,7 +704,7 @@ describe('TasksPage', () => {
     bulkStatusPost().flush({ updated: 3 });
     await view.fixture.whenStable();
     expect(statusText()).toBe('3 tasks set to In progress');
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Beta`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     bulkStatusPost().flush({ updated: 1 });
@@ -716,16 +716,16 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const b = task({ title: 'Beta', status: 'new' });
     const { user, view } = await setup([a, b], {}, 'more');
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     bulkStatusPost().flush({ updated: 1 });
     await view.fixture.whenStable();
     http().expectNone((r) => r.method === 'GET');
     expect(screen.getByTestId(`task-${a.number}`).getAttribute('data-status')).toBe('paused');
-    expect(screen.getByRole('combobox', { name: `Status of #${a.number} Alpha` }).textContent).toContain('Paused');
+    expect(screen.getByRole('combobox', { name: `Status of Alpha` }).textContent).toContain('Paused');
     expect(screen.getByTestId(`task-${b.number}`).getAttribute('data-status')).toBe('new');
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
     expect(screen.getAllByTestId(/^task-/)).toHaveLength(2);
   });
 
@@ -737,8 +737,8 @@ describe('TasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b, c], nextCursor: 'more' });
     await view.fixture.whenStable();
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Beta`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     bulkStatusPost().flush({ updated: 2 });
@@ -766,7 +766,7 @@ describe('TasksPage', () => {
     await view.fixture.whenStable();
     expect(screen.getAllByTestId(/^task-/)).toHaveLength(2);
     expect(screen.getByRole('region', { name: 'Actions for the selected tasks' }).textContent).toContain('2 selected');
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
   });
 
   it('UC-WEB-21: when every selected row leaves, focus goes to Select all while rows remain, otherwise to the status filter', async () => {
@@ -776,7 +776,7 @@ describe('TasksPage', () => {
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b], nextCursor: null });
     await view.fixture.whenStable();
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     bulkStatusPost().flush({ updated: 1 });
@@ -793,14 +793,14 @@ describe('TasksPage', () => {
   it('UC-WEB-21: a failed change shows an error and leaves the rows, the selection and the announcement as they were', async () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
     await view.fixture.whenStable();
     expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
     expect(screen.getByTestId(`task-${a.number}`).getAttribute('data-status')).toBe('new');
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
     expect(statusText()).toBe('1 selected');
     http().expectNone((r) => r.method === 'GET');
   });
@@ -809,15 +809,15 @@ describe('TasksPage', () => {
     const a = task({ number: 71, title: 'Alpha', status: 'new' });
     const b = task({ number: 72, title: 'Beta', status: 'new' });
     const { user, view } = await setup([a, b]);
-    await user.click(pick('Select #71 Alpha'));
+    await user.click(pick('Select Alpha'));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     bulkStatusPost().flush({ updated: 1 });
     await view.fixture.whenStable();
     expect(statusText()).toBe('1 task set to Paused');
-    await user.click(pick('Select #72 Beta'));
+    await user.click(pick('Select Beta'));
     expect(statusText()).toBe('2 selected');
-    await user.click(screen.getByRole('combobox', { name: 'Status of #72 Beta' }));
+    await user.click(screen.getByRole('combobox', { name: 'Status of Beta' }));
     await user.click(await screen.findByRole('option', { name: 'Queued' }));
     const patch = await pending('PATCH', `/api/v1/tasks/${b.id}`);
     expect(patch.request.body).toEqual({ status: 'queued' });
@@ -901,7 +901,7 @@ describe('TasksPage', () => {
   it('UC-WEB-21: after a failed change the select shows none again, and the same status can be chosen again', async () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
@@ -917,7 +917,7 @@ describe('TasksPage', () => {
   it('UC-WEB-21: after a failure and a successful retry the error is gone and the success is announced', async () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('combobox', { name: SET_STATUS }));
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     bulkStatusPost().flush({}, { status: 500, statusText: 'Server Error' });
@@ -955,7 +955,7 @@ describe('TasksPage', () => {
     await setup([task({ number: 7, title: LONG })]);
     const row = screen.getByRole('listitem');
     expect(within(row).getByText(LONG).classList.contains('title')).toBe(true);
-    expect(within(row).getByRole('checkbox', { name: `Select #7 ${LONG}` })).toBeTruthy();
+    expect(within(row).getByRole('checkbox', { name: `Select ${LONG}` })).toBeTruthy();
   });
 
   it('UC-WEB-27: Edit shows the whole title in a wrapping field with the same length limit', async () => {
@@ -1010,5 +1010,39 @@ describe('TasksPage', () => {
     expect(title.value).toBe('abcx ydef');
     expect(title.selectionStart).toBe('abcx y'.length);
     expect(title.selectionEnd).toBe('abcx y'.length);
+  });
+});
+
+/** Everything a person can read or have announced: page text, field values and naming attributes. */
+const shown = () =>
+  [
+    document.body.textContent,
+    ...[...document.querySelectorAll('[aria-label], [title], [placeholder], [aria-description]')].flatMap((el) =>
+      ['aria-label', 'title', 'placeholder', 'aria-description'].map((a) => el.getAttribute(a)),
+    ),
+    ...[...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((el) => el.value),
+  ].join(' ');
+
+describe('TasksPage without task numbers', () => {
+  it('UC-WEB-28: no task number is shown or announced in the list or the Edit dialog', async () => {
+    const { user } = await setup([task({ number: 4711, title: 'Pay rent' })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByRole('checkbox', { name: 'Select Pay rent' })).toBeTruthy();
+    expect(within(row).getByRole('combobox', { name: 'Status of Pay rent' })).toBeTruthy();
+    expect(shown()).not.toContain('4711');
+    await user.click(within(row).getByRole('button', { name: 'Edit' }));
+    await screen.findByRole('dialog');
+    expect(shown()).not.toContain('4711');
+  });
+
+  it('UC-WEB-28: a failed status change names the task by its title, without its number', async () => {
+    const t = task({ number: 4712, title: 'Water plants', status: 'new' });
+    const { user, view } = await setup([t]);
+    await user.click(screen.getByRole('combobox', { name: 'Status of Water plants' }));
+    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    (await pending('PATCH', `/api/v1/tasks/${t.id}`)).flush({}, { status: 500, statusText: 'Server Error' });
+    await view.fixture.whenStable();
+    expect((await screen.findByRole('alert')).textContent).toContain('Could not change the status of Water plants.');
+    expect(shown()).not.toContain('4712');
   });
 });

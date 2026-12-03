@@ -27,11 +27,10 @@
     <li [class.selected]="selection.has(task.id)" [attr.data-testid]="'task-' + task.number">
       <mat-checkbox
         class="pick"
-        [aria-label]="'Select #' + task.number + ' ' + task.title"
+        [aria-label]="'Select ' + task.title"
         [checked]="selection.has(task.id)"
         (change)="selection.toggle(task.id, $event.checked)"
       />
-      <span class="number">#{{ task.number }}</span>
       <span class="title">{{ task.title }}</span>
       <span class="void">Void</span>
       <span class="due">{{ task | due: timeZone() }}</span>

@@ -110,7 +110,7 @@ describe('TrashPage', () => {
     const b = task({ title: 'Beta' });
     const { user, view } = await setup([a, b]);
     await user.click(pick('Select all voided tasks on this page'));
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Restore' }));
     const req = http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore');
@@ -138,7 +138,7 @@ describe('TrashPage', () => {
   it('UC-WEB-16: confirming bulk Delete permanently sends one purge request', async () => {
     const a = task({ title: 'Alpha' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Delete permanently' }));
     const dialog = await screen.findByRole('dialog');
@@ -154,13 +154,13 @@ describe('TrashPage', () => {
   it('UC-WEB-17: a failed bulk restore shows an error, keeps the selection and does not reload', async () => {
     const a = task({ title: 'Alpha' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Restore' }));
     http().expectOne((r) => r.method === 'POST' && r.url === '/api/v1/tasks/bulk/restore').flush({}, { status: 409, statusText: 'Conflict' });
     await view.fixture.whenStable();
     expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(true);
+    expect(pick(`Select Alpha`).checked).toBe(true);
     http().expectNone((r) => r.method === 'GET');
   });
 
@@ -168,8 +168,8 @@ describe('TrashPage', () => {
     const a = task({ title: 'Alpha' });
     const b = task({ title: 'Beta' });
     const { user } = await setup([a, b]);
-    await user.click(pick(`Select #${a.number} Alpha`));
-    await user.click(pick(`Select #${b.number} Beta`));
+    await user.click(pick(`Select Alpha`));
+    await user.click(pick(`Select Beta`));
     const all = pick('Select all voided tasks on this page');
     expect(all.checked).toBe(true);
     expect(all.indeterminate).toBe(false);
@@ -182,18 +182,18 @@ describe('TrashPage', () => {
     const { user } = await setup([a, b]);
     await user.click(pick('Select all voided tasks on this page'));
     await user.click(pick('Select all voided tasks on this page'));
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
-    expect(pick(`Select #${b.number} Beta`).checked).toBe(false);
+    expect(pick(`Select Alpha`).checked).toBe(false);
+    expect(pick(`Select Beta`).checked).toBe(false);
     expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
   });
 
   it('UC-WEB-14: Clear empties the selection and hides the bar', async () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const bar = screen.getByRole('region', { name: 'Actions for the selected tasks' });
     await user.click(within(bar).getByRole('button', { name: 'Clear selection' }));
-    expect(pick(`Select #${a.number} Alpha`).checked).toBe(false);
+    expect(pick(`Select Alpha`).checked).toBe(false);
     expect(screen.queryByRole('region', { name: 'Actions for the selected tasks' })).toBeNull();
   });
 
@@ -201,14 +201,14 @@ describe('TrashPage', () => {
     const a = task({ title: 'Page one' });
     const b = task({ title: 'Page two' });
     const { user, view } = await setup([a], 'next');
-    await user.click(pick(`Select #${a.number} Page one`));
+    await user.click(pick(`Select Page one`));
     await user.click(screen.getByRole('button', { name: 'Load more' }));
     http().expectOne((r) => r.url === '/api/v1/trash' && r.params.get('cursor') === 'next').flush({ items: [b], nextCursor: null });
     await view.fixture.whenStable();
-    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+    expect(pick(`Select Page one`).checked).toBe(false);
     await user.click(pick('Select all voided tasks on this page'));
-    expect(pick(`Select #${b.number} Page two`).checked).toBe(true);
-    expect(pick(`Select #${a.number} Page one`).checked).toBe(false);
+    expect(pick(`Select Page two`).checked).toBe(true);
+    expect(pick(`Select Page one`).checked).toBe(false);
   });
 
   it('UC-WEB-17: restoring a single selected task also takes it out of the selection', async () => {
@@ -242,7 +242,7 @@ describe('TrashPage', () => {
   it('UC-WEB-17: Empty trash also empties the selection', async () => {
     const a = task({ title: 'Alpha' });
     const { user, view } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     await user.click(screen.getByRole('button', { name: 'Empty trash' }));
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Empty trash' }));
@@ -256,7 +256,7 @@ describe('TrashPage', () => {
     const a = task({ title: 'Alpha' });
     const b = task({ title: 'Beta' });
     const { user } = await setup([a, b]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     const all = pick('Select all voided tasks on this page');
     expect(all.indeterminate).toBe(true);
     expect(all.checked).toBe(false);
@@ -265,7 +265,7 @@ describe('TrashPage', () => {
   it('UC-WEB-20: the trash page has no Set status select, even with rows selected', async () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
-    await user.click(pick(`Select #${a.number} Alpha`));
+    await user.click(pick(`Select Alpha`));
     expect(screen.getByRole('region', { name: 'Actions for the selected tasks' })).toBeTruthy();
     expect(screen.queryByRole('combobox', { name: 'Set status for the selected tasks' })).toBeNull();
   });
@@ -284,8 +284,30 @@ describe('TrashPage', () => {
     const { user } = await setup([task({ number: 9, title: long })]);
     const row = screen.getByRole('listitem');
     expect(within(row).getByText(long).classList.contains('title')).toBe(true);
-    expect(within(row).getByRole('checkbox', { name: `Select #9 ${long}` })).toBeTruthy();
+    expect(within(row).getByRole('checkbox', { name: `Select ${long}` })).toBeTruthy();
     await user.click(within(row).getByRole('button', { name: 'Delete permanently' }));
     expect(within(await screen.findByRole('dialog')).getByText((text) => text.includes(long))).toBeTruthy();
+  });
+});
+
+/** Everything a person can read or have announced: page text, field values and naming attributes. */
+const shown = () =>
+  [
+    document.body.textContent,
+    ...[...document.querySelectorAll('[aria-label], [title], [placeholder], [aria-description]')].flatMap((el) =>
+      ['aria-label', 'title', 'placeholder', 'aria-description'].map((a) => el.getAttribute(a)),
+    ),
+    ...[...document.querySelectorAll<HTMLInputElement>('input, textarea')].map((el) => el.value),
+  ].join(' ');
+
+describe('TrashPage without task numbers', () => {
+  it('UC-WEB-28: no task number is shown or announced in the trash or its confirmation', async () => {
+    const { user } = await setup([task({ number: 4713, title: 'Old receipt' })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByRole('checkbox', { name: 'Select Old receipt' })).toBeTruthy();
+    expect(shown()).not.toContain('4713');
+    await user.click(within(row).getByRole('button', { name: 'Delete permanently' }));
+    await screen.findByRole('dialog');
+    expect(shown()).not.toContain('4713');
   });
 });
