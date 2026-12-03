@@ -1,6 +1,6 @@
 # UC-PROFILE: viewing, editing and deleting the account
 
-**Status:** Approved (2026-11-26)
+**Status:** Approved (2026-11-26) Rows marked **[Draft]** are proposed additions that the owner has not approved yet: no code is written for them until they are.
 
 | ID | Criterion |
 |---|---|
@@ -16,3 +16,4 @@
 | UC-PROFILE-10 | Deleting user A's account doesn't change any of user B's rows. |
 | UC-PROFILE-11 | After deletion, user A's old token gets `signup-required` (UC-AUTH-04). |
 | UC-PROFILE-12 | `PATCH /api/v1/profile` is accepted only from a web session (cookie). With a CLI or MCP Bearer token, it returns `403` and nothing changes. The same applies to `DELETE /api/v1/profile`. |
+| UC-PROFILE-13 | **[Draft]** The profile also has `theme`, one of `light`, `dark` and `system`. It is `system` for a new user and for every user that existed before the field was added. `GET /api/v1/profile` returns it along with the fields of UC-PROFILE-01. `PATCH /api/v1/profile` accepts it along with the fields of UC-PROFILE-02 and returns the updated profile. Any other value, `null` or a value that isn't a string returns `400`, and nothing changes. |

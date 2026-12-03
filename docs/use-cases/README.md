@@ -27,6 +27,10 @@
 | [deploy.md](deploy.md) | `UC-DEPLOY`: pipeline, image, rollback | Approved |
 | [sessions.md](sessions.md) | `UC-SESSION`: lifetimes, web activity, secure storage, sign out everywhere | Approved |
 
+## Draft changes waiting for approval (not approved)
+
+Rows marked **[Draft]** in `profile.md` and `web.md` propose a theme choice saved in the profile with a **Settings** page opened from an avatar menu (UC-PROFILE-13, UC-WEB-23 to 26), and one-line task rows on small screens (UC-WEB-27). No code is written for them until the owner approves them.
+
 ## Details proposed during drafting (all approved 2026-11-26)
 
 These details filled gaps in the design. The owner approved all of them together with the use cases.
