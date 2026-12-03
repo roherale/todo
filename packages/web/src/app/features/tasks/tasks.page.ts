@@ -117,7 +117,7 @@ export class TasksPage implements OnInit {
       },
       error: () => {
         clear();
-        this.error.set(`Could not change the status of #${task.number}.`);
+        this.error.set(`Could not change the status of ${task.title}.`);
       },
     });
   }

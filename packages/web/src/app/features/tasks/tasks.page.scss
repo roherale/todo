@@ -7,7 +7,7 @@
   list-style: none; padding: 0; margin: 0 0 16px;
 }
 li {
-  position: relative; display: grid; grid-template-columns: 40px 64px 1fr 170px 210px auto auto;
+  position: relative; display: grid; grid-template-columns: 40px 1fr 170px 210px auto auto;
   gap: 8px 12px; align-items: center; margin-bottom: 8px; padding: 10px 12px 10px 28px;
   border: 1px solid var(--mat-sys-outline-variant);
 }
@@ -20,7 +20,6 @@ li[data-status='in_progress']::before { background: var(--edge-strong); }
 li[data-status='paused']::before { background: repeating-linear-gradient(0deg, var(--edge-strong) 0 4px, transparent 4px 8px); }
 li[data-status='completed']::before { background: var(--edge-done); border-color: var(--edge-done); }
 li[data-status='completed'] .title { color: var(--mat-sys-on-surface-variant); }
-.number { font-family: var(--todo-font-label, inherit); font-weight: 600; font-size: 1.25rem; letter-spacing: 0.04em; color: var(--mat-sys-tertiary); }
 .title { font-weight: 600; overflow-wrap: anywhere; }
 .filters { align-items: center; }
 .hide-completed { margin-bottom: 22px; }
@@ -38,7 +37,7 @@ li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
 // Below the full desktop row the parts are placed by name; each range below sets its own areas.
 @media (max-width: 959px) {
   .pick { grid-area: pick; }
-  .number { grid-area: number; } .status { grid-area: status; }
+  .status { grid-area: status; }
   .title { grid-area: title; } .due { grid-area: due; }
   li > button:nth-of-type(1) { grid-area: edit; }
   li > button:nth-of-type(2) { grid-area: trash; }
@@ -46,14 +45,14 @@ li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
 // Between a phone and a full desktop row the title and the two buttons take the first line, and the status and due date the next.
 @media (min-width: 641px) and (max-width: 959px) {
   li {
-    grid-template-columns: 40px 64px 170px minmax(0, 1fr) auto auto;
-    grid-template-areas: 'pick number title title edit trash' '. . status due due due';
+    grid-template-columns: 40px 170px minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pick title title edit trash' '. status due due due';
   }
 }
 @media (max-width: 640px) {
   .status { --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
-  // Checkbox, number and title share one line; a long title is cut with an ellipsis (the text itself stays whole).
-  li { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'pick number title' 'status status status' 'due due due' 'edit edit trash'; }
+  // Checkbox and title share one line; a long title is cut with an ellipsis (the text itself stays whole).
+  li { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'pick title title' 'status status status' 'due due due' 'edit edit trash'; }
   .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   li > button:nth-of-type(1) { justify-self: start; }
   li > button:nth-of-type(2) { justify-self: end; }

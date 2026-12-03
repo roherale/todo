@@ -3,15 +3,14 @@
     <span class="brand">Todo</span>
     <a mat-button routerLink="/tasks" routerLinkActive="active" ariaCurrentWhenActive="page">Tasks</a>
     <a mat-button routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page">Trash</a>
-    <span class="spacer"></span>
     <button mat-icon-button type="button" class="account" aria-label="Account menu" [matMenuTriggerFor]="account">
       <app-avatar [src]="p.avatarUrl" [name]="p.displayName" />
     </button>
     <mat-menu #account="matMenu">
       <a mat-menu-item routerLink="/profile">Profile</a>
       <a mat-menu-item routerLink="/settings">Settings</a>
+      <button mat-menu-item type="button" (click)="signOut()">Sign out</button>
     </mat-menu>
-    <button mat-button (click)="signOut()">Sign out</button>
   </mat-toolbar>
 }
 <main><router-outlet /></main>
