@@ -56,7 +56,7 @@
 }
 <ul class="tasks">
   @for (task of tasks(); track task.id) {
-    <li [class.overdue]="overdue(task)" [class.selected]="selection.has(task.id)" [attr.data-status]="task.status" [attr.data-testid]="'task-' + task.number">
+    <li [class.overdue]="overdue(task)" [class.no-due]="!task.dueAt" [class.selected]="selection.has(task.id)" [attr.data-status]="task.status" [attr.data-testid]="'task-' + task.number">
       <mat-checkbox
         class="pick"
         [aria-label]="'Select ' + task.title"

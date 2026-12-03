@@ -26,23 +26,24 @@ li::before {
 .purge { margin-left: 16px; --mat-button-outlined-label-text-color: var(--mat-sys-error); --mat-button-outlined-outline-color: var(--mat-sys-error); }
 // Inside the navy bar the red is lifted so the label and outline keep their contrast.
 app-bulk-bar .purge.purge { --mat-button-outlined-label-text-color: #ffb3b6; --mat-button-outlined-outline-color: #ffb3b6; }
-@media (min-width: 641px) and (max-width: 959px) {
-  li {
-    grid-template-columns: 40px auto minmax(0, 1fr) auto auto;
-    grid-template-areas: 'pick void title title title' '. due due restore purge';
-  }
-  .pick { grid-area: pick; }
-  .void { grid-area: void; }
+// Below the full desktop row the parts are placed by name; each range below sets its own areas.
+@media (max-width: 959px) {
+  .pick { grid-area: pick; } .void { grid-area: void; }
   .title { grid-area: title; } .due { grid-area: due; }
-  .restore { grid-area: restore; } .purge { grid-area: purge; }
+}
+// A phone held sideways: one row of controls, the title with its date under it.
+@media (min-width: 641px) and (max-width: 959px) {
+  li { grid-template-columns: 40px minmax(0, 1fr) auto auto auto; grid-template-areas: 'pick title void restore purge' 'pick due void restore purge'; gap: 0 8px; padding-block: 8px; padding-right: 8px; }
+  .title { align-self: end; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.25; }
+  .due { align-self: start; font-size: 0.875rem; line-height: 1.35; }
+  .void { justify-self: center; }
+  li .restore { grid-area: restore; height: 44px; }
+  li .purge { grid-area: purge; height: 44px; margin-left: 0; }
 }
 @media (max-width: 640px) {
   // Checkbox, title and the Void tag share one line; a long title is cut with an ellipsis before the tag (the text itself stays whole).
   li { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'pick title void' 'due due due'; }
   .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .pick { grid-area: pick; }
-  .void { grid-area: void; }
-  .title { grid-area: title; } .due { grid-area: due; }
   // The two buttons share the whole last row, so the title line above does not set their widths.
   .restore, .purge { grid-area: 3 / 1 / auto / -1; }
   .restore { justify-self: start; } .purge { justify-self: end; margin-left: 0; max-width: calc(100% - 108px); }
