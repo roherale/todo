@@ -107,7 +107,7 @@ describe('profile', () => {
     const res = await request(ctx.app).get('/api/v1/profile').set(bearer(id));
     expect(res.status).toBe(200);
     expect(Object.keys(res.body).sort()).toEqual(
-      ['avatarUrl', 'createdAt', 'displayName', 'email', 'id', 'pageSize', 'timezone', 'updatedAt'],
+      ['avatarUrl', 'createdAt', 'displayName', 'email', 'id', 'pageSize', 'theme', 'timezone', 'updatedAt'],
     );
     expect(res.body).toMatchObject({ id, timezone: 'Asia/Tokyo', pageSize: 50, avatarUrl: null });
     expect(JSON.stringify(res.body)).not.toContain(workosIdOf(id));
