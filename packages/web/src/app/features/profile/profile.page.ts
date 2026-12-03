@@ -10,6 +10,7 @@ import { UpdateProfileBodySchema } from '@todo/shared';
 import { firstValueFrom } from 'rxjs';
 import { ProfileStore } from '../../core/profile.store';
 import { SessionService } from '../../core/session.service';
+import { ThemeService } from '../../core/theme.service';
 import { Avatar } from '../../shared/avatar';
 import { Confirm } from '../../shared/confirm';
 
@@ -27,6 +28,7 @@ export class ProfilePage {
   private readonly confirm = inject(Confirm);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly themes = inject(ThemeService);
 
   protected readonly zones = ZONES;
   protected readonly profile = this.store.profile;
@@ -71,6 +73,7 @@ export class ProfilePage {
     });
     if (!ok) return;
     await firstValueFrom(this.http.delete('/api/v1/profile', { body: { confirmEmail: this.email() } }));
+    this.themes.signedOut();
     await this.router.navigateByUrl('/signed-out');
   }
 }

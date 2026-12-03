@@ -53,7 +53,6 @@
 }
 
 html {
-  color-scheme: light dark;
   @include mat.theme((
     color: mat.$azure-palette,
     typography: (
@@ -67,62 +66,39 @@ html {
   ));
 }
 
-// Light scheme: the coupon colours. The dark counterpart is a separate
-// change set, so dark keeps the stock Material colours until then.
-@media (prefers-color-scheme: light) {
-  html {
-    --mat-sys-primary: var(--todo-red);
-    --mat-sys-on-primary: var(--todo-red-ink);
-    --mat-sys-primary-container: var(--todo-red-tint);
-    --mat-sys-on-primary-container: var(--todo-red-tint-ink);
-    --mat-sys-secondary: var(--todo-navy);
-    --mat-sys-on-secondary: var(--todo-navy-ink);
-    --mat-sys-tertiary: var(--todo-carbon);
-    --mat-sys-on-tertiary: #ffffff;
-    --mat-sys-error: var(--todo-red);
-    --mat-sys-on-error: var(--todo-red-ink);
-    --mat-sys-error-container: var(--todo-red-tint);
-    --mat-sys-on-error-container: var(--todo-red-tint-ink);
-    --mat-sys-surface: var(--todo-paper);
-    --mat-sys-background: var(--todo-paper);
-    --mat-sys-on-surface: var(--todo-ink);
-    --mat-sys-on-background: var(--todo-ink);
-    --mat-sys-on-surface-variant: var(--todo-ink-soft);
-    --mat-sys-outline: var(--todo-rule);
-    --mat-sys-outline-variant: #c4cadb;
-  }
-}
+// The two schemes come from one set of tokens, light first: the coupon colours, and a deep navy ground
+// with off-white ink and lifted red and purple so text and borders keep their contrast. In dark the
+// status edges stay told apart by pattern and by the written label, not by colour.
+// Light is the default. The page's data-theme attribute chooses dark, or system to follow the device.
+html { color-scheme: light; }
+html[data-theme='dark'] { color-scheme: dark; }
+html[data-theme='system'] { color-scheme: light dark; }
 
-// Dark scheme: a deep navy ground, off-white ink, and lifted red and purple so
-// text and borders keep their contrast. Status edges stay told apart by
-// pattern and by the written label, not by colour.
-@media (prefers-color-scheme: dark) {
-  html {
-    --mat-sys-surface: #0e1a38;
-    --mat-sys-background: #0e1a38;
-    --mat-sys-surface-container-lowest: #0e1a38;
-    --mat-sys-surface-container-low: #12214a;
-    --mat-sys-surface-container: #16254a;
-    --mat-sys-surface-container-high: #16254a;
-    --mat-sys-surface-container-highest: #1b2b55;
-    --mat-sys-on-surface: #eef1f8;
-    --mat-sys-on-background: #eef1f8;
-    --mat-sys-on-surface-variant: #b4bdd6;
-    --mat-sys-primary: #ff8a8f;
-    --mat-sys-on-primary: #3f0508;
-    --mat-sys-primary-container: #5a1519;
-    --mat-sys-on-primary-container: #ffd9da;
-    --mat-sys-secondary: #aebdeb;
-    --mat-sys-on-secondary: #0e1a38;
-    --mat-sys-tertiary: #cdb8f5;
-    --mat-sys-on-tertiary: #1f0f3d;
-    --mat-sys-error: #ff8a8f;
-    --mat-sys-on-error: #3f0508;
-    --mat-sys-error-container: #5a1519;
-    --mat-sys-on-error-container: #ffd9da;
-    --mat-sys-outline: #8e9cc6;
-    --mat-sys-outline-variant: #5668a6;
-  }
+html {
+  --mat-sys-primary: light-dark(var(--todo-red), #ff8a8f);
+  --mat-sys-on-primary: light-dark(var(--todo-red-ink), #3f0508);
+  --mat-sys-primary-container: light-dark(var(--todo-red-tint), #5a1519);
+  --mat-sys-on-primary-container: light-dark(var(--todo-red-tint-ink), #ffd9da);
+  --mat-sys-secondary: light-dark(var(--todo-navy), #aebdeb);
+  --mat-sys-on-secondary: light-dark(var(--todo-navy-ink), #0e1a38);
+  --mat-sys-tertiary: light-dark(var(--todo-carbon), #cdb8f5);
+  --mat-sys-on-tertiary: light-dark(#ffffff, #1f0f3d);
+  --mat-sys-error: light-dark(var(--todo-red), #ff8a8f);
+  --mat-sys-on-error: light-dark(var(--todo-red-ink), #3f0508);
+  --mat-sys-error-container: light-dark(var(--todo-red-tint), #5a1519);
+  --mat-sys-on-error-container: light-dark(var(--todo-red-tint-ink), #ffd9da);
+  --mat-sys-surface: light-dark(var(--todo-paper), #0e1a38);
+  --mat-sys-background: light-dark(var(--todo-paper), #0e1a38);
+  --mat-sys-on-surface: light-dark(var(--todo-ink), #eef1f8);
+  --mat-sys-on-background: light-dark(var(--todo-ink), #eef1f8);
+  --mat-sys-on-surface-variant: light-dark(var(--todo-ink-soft), #b4bdd6);
+  --mat-sys-outline: light-dark(var(--todo-rule), #8e9cc6);
+  --mat-sys-outline-variant: light-dark(#c4cadb, #5668a6);
+  --mat-sys-surface-container-lowest: light-dark(#ffffff, #0e1a38);
+  --mat-sys-surface-container-low: light-dark(#f4f3f6, #12214a);
+  --mat-sys-surface-container: light-dark(#efedf0, #16254a);
+  --mat-sys-surface-container-high: light-dark(#e9e7eb, #16254a);
+  --mat-sys-surface-container-highest: light-dark(#e3e2e6, #1b2b55);
 }
 
 // The bar is navy with a red rule under it in both schemes.
@@ -146,10 +122,7 @@ h1 {
 }
 
 // Keyboard focus: a visible 3px ring on every control, white on the navy bar.
-:root { --todo-focus: var(--mat-sys-primary); }
-@media (prefers-color-scheme: light) {
-  :root { --todo-focus: var(--todo-navy); }
-}
+:root { --todo-focus: light-dark(var(--todo-navy), var(--mat-sys-primary)); }
 :focus-visible {
   outline: 3px solid var(--todo-focus);
   outline-offset: 2px;
@@ -267,6 +240,11 @@ html {
 // Focus and selection are navy (secondary), never red: red marks overdue, the primary action and
 // permanent deletion only.
 html {
+  --mat-radio-selected-icon-color: var(--mat-sys-secondary);
+  --mat-radio-selected-focus-icon-color: var(--mat-sys-secondary);
+  --mat-radio-selected-hover-icon-color: var(--mat-sys-secondary);
+  --mat-radio-selected-pressed-icon-color: var(--mat-sys-secondary);
+  --mat-radio-checked-ripple-color: var(--mat-sys-secondary);
   --mat-form-field-outlined-focus-outline-color: var(--mat-sys-secondary);
   --mat-form-field-outlined-focus-label-text-color: var(--mat-sys-secondary);
   --mat-form-field-outlined-caret-color: var(--mat-sys-secondary);
