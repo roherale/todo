@@ -999,4 +999,16 @@ describe('TasksPage', () => {
     patch.flush(task());
     http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
+
+  it('UC-WEB-27: after pasting line breaks into the middle of a title, the caret stays right after the pasted text', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const title = (await screen.findByLabelText('Title')) as HTMLTextAreaElement;
+    await user.type(title, 'abcdef');
+    title.setSelectionRange(3, 3);
+    await user.paste('x\ny');
+    expect(title.value).toBe('abcx ydef');
+    expect(title.selectionStart).toBe('abcx y'.length);
+    expect(title.selectionEnd).toBe('abcx y'.length);
+  });
 });
