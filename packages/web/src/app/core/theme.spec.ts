@@ -144,4 +144,34 @@ describe('theme kept in the browser', () => {
     expect(kept()).toBe('light');
     expect(store.themeError()).toBe('');
   });
+
+  it('UC-WEB-26: a save still waiting at sign-out is never sent', () => {
+    const { themes, store } = setup();
+    store.chooseTheme('dark');
+    store.chooseTheme('system');
+    const first = http().expectOne((r) => r.method === 'PATCH');
+    themes.signedOut();
+    first.flush({ ...profile, theme: 'dark' });
+    http().expectNone((r) => r.method === 'PATCH');
+  });
+
+  it('UC-WEB-26: with storage blocked, signing out still turns a dark page light', () => {
+    const { themes } = setup();
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    themes.use('dark');
+    expect(attribute()).toBe('dark');
+    themes.signedOut();
+    expect(attribute()).toBeNull();
+  });
+
+  it('UC-WEB-24: asking the store for the theme already in use sends nothing', () => {
+    const { store } = setup({ profile: { theme: 'dark' } });
+    store.chooseTheme('dark');
+    http().expectNone(() => true);
+  });
 });

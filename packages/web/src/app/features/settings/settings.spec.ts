@@ -1,6 +1,9 @@
-import { render, screen } from '@testing-library/angular';
+import { TestBed } from '@angular/core/testing';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { render, screen, waitFor } from '@testing-library/angular';
 import userEvent from '@testing-library/user-event';
 import type { Theme } from '@todo/shared';
+import { routes } from '../../app.routes';
 import { THEME_KEY } from '../../core/theme.service';
 import { harness, http, profile, settle } from '../../testing';
 import { SettingsPage } from './settings.page';
@@ -93,5 +96,41 @@ describe('SettingsPage', () => {
     expect(radio('Light').checked).toBe(true);
     expect(attribute()).toBeNull();
     expect(screen.getByRole('alert')).toBeTruthy();
+  });
+
+  it('UC-WEB-24: a new choice after a failed save clears the error as the attempt starts', async () => {
+    const { user } = await setup();
+    await user.click(radio('Dark'));
+    http().expectOne((r) => r.method === 'PATCH').flush({}, failure);
+    await settle();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    await user.click(radio('System'));
+    // The new save has not been answered yet.
+    expect(screen.queryByRole('alert')).toBeNull();
+    http().expectOne((r) => r.method === 'PATCH').flush(saved('system'));
+  });
+
+  it('UC-WEB-24: coming back to Settings after a failed save shows no old error', async () => {
+    const view = await render(SettingsPage, { providers: harness().providers });
+    await userEvent.setup().click(radio('Dark'));
+    http().expectOne((r) => r.method === 'PATCH').flush({}, failure);
+    await settle();
+    expect(screen.getByRole('alert')).toBeTruthy();
+    view.fixture.destroy();
+    const again = TestBed.createComponent(SettingsPage);
+    await settle();
+    expect((again.nativeElement as HTMLElement).querySelector('[role="alert"]')).toBeNull();
+  });
+
+  it('UC-WEB-24: opening /settings directly reads the profile first and shows the saved theme, applied', async () => {
+    TestBed.configureTestingModule({ providers: harness({ profile: null, routes }).providers });
+    const router = await RouterTestingHarness.create();
+    const arrived = router.navigateByUrl('/settings');
+    const load = await waitFor(() => http().expectOne('/api/v1/profile'));
+    load.flush(saved('dark'));
+    await arrived;
+    await settle();
+    expect((router.routeNativeElement!.querySelector('input[value="dark"]') as HTMLInputElement).checked).toBe(true);
+    expect(attribute()).toBe('dark');
   });
 });
