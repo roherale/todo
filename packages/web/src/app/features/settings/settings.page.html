@@ -1,0 +1,12 @@
+<h1>Settings</h1>
+<section class="box">
+  <h2 id="appearance">Appearance</h2>
+  <mat-radio-group aria-labelledby="appearance" [value]="theme()" (change)="choose($event.value)">
+    @for (o of options; track o.value) {
+      <mat-radio-button [value]="o.value">{{ o.label }}</mat-radio-button>
+    }
+  </mat-radio-group>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</section>

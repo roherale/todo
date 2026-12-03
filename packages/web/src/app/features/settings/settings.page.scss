@@ -1,0 +1,4 @@
+.box { margin: 0 0 16px; padding: 16px 20px; border: 1px solid var(--mat-sys-outline-variant); max-width: 640px; }
+.box h2 { margin: 0 0 12px; font-size: 1rem; letter-spacing: 0.1em; text-transform: uppercase; }
+mat-radio-group { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; }
+.error { color: var(--mat-sys-error); font-weight: 600; margin: 8px 0 0; }
