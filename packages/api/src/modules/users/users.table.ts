@@ -8,6 +8,7 @@ export const users = pgTable('users', {
   avatarUrl: text('avatar_url'),
   timezone: text('timezone').notNull(),
   pageSize: integer('page_size').notNull().default(10),
+  theme: text('theme', { enum: ['light', 'dark', 'system'] }).notNull().default('light'),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
 });
