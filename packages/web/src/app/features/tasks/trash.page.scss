@@ -49,5 +49,5 @@ app-bulk-bar .purge.purge { --mat-button-outlined-label-text-color: #ffb3b6; --m
   .title { grid-area: title; } .due { grid-area: due; }
   // The two buttons share the whole last row, so the title line above does not set their widths.
   .restore, .purge { grid-area: 3 / 1 / auto / -1; }
-  .restore { justify-self: start; } .purge { justify-self: end; margin-left: 0; max-width: calc(100% - 104px); }
+  .restore { justify-self: start; } .purge { justify-self: end; margin-left: 0; max-width: calc(100% - 112px); }
 }
