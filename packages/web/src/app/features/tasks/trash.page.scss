@@ -41,9 +41,13 @@ app-bulk-bar .purge.purge { --mat-button-outlined-label-text-color: #ffb3b6; --m
   .restore { grid-area: restore; } .purge { grid-area: purge; }
 }
 @media (max-width: 640px) {
-  li { grid-template-columns: auto 1fr auto; grid-template-areas: 'pick number void' 'title title title' 'due due due' 'restore restore purge'; }
+  // Checkbox, number and title share one line; a long title is cut with an ellipsis (the text itself stays whole).
+  li { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'pick number title' 'void void due'; }
+  .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .pick { grid-area: pick; }
-  .number { grid-area: number; } .void { grid-area: void; justify-self: end; }
+  .number { grid-area: number; } .void { grid-area: void; }
   .title { grid-area: title; } .due { grid-area: due; }
-  .restore { grid-area: restore; justify-self: start; } .purge { grid-area: purge; justify-self: end; margin-left: 0; }
+  // The two buttons share the whole last row, so the title line above does not set their widths.
+  .restore, .purge { grid-area: 3 / 1 / auto / -1; }
+  .restore { justify-self: start; } .purge { justify-self: end; margin-left: 0; max-width: calc(100% - 108px); }
 }

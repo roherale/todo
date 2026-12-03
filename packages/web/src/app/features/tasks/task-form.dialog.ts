@@ -1,3 +1,4 @@
+import { TextFieldModule } from '@angular/cdk/text-field';
 import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
@@ -28,10 +29,13 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
   completed: 'Completed',
 };
 
+/** A title has no line breaks: each run of them, with the spaces around it, becomes one space. */
+const oneLine = (text: string): string => text.replace(/ *(?:[\r\n\u2028\u2029] *)+/g, ' ');
+
 /** Create or edit a task. Due dates are typed in the profile timezone. */
 @Component({
   selector: 'app-task-form',
-  imports: [MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, MatDatepickerModule, FormsModule],
+  imports: [TextFieldModule, MatDialogModule, MatButtonModule, MatFormFieldModule, MatInputModule, MatSelectModule, MatCheckboxModule, MatDatepickerModule, FormsModule],
   providers: [
     { provide: DateAdapter, useClass: ProfileZoneDateAdapter },
     { provide: MAT_DATE_FORMATS, useValue: ISO_DATE_FORMATS },
@@ -45,7 +49,7 @@ export class TaskFormDialog {
   protected readonly statuses = TASK_STATUSES;
   protected readonly labels = STATUS_LABELS;
 
-  protected readonly title = signal(this.data.task?.title ?? '');
+  protected readonly title = signal(oneLine(this.data.task?.title ?? ''));
   protected readonly notes = signal(this.data.task?.notes ?? '');
   protected readonly status = signal(this.data.task?.status ?? 'new');
   protected readonly dueDate = signal(this.data.task?.dueAt ? dateInZone(this.data.task.dueAt, this.data.timeZone) : '');
@@ -56,6 +60,19 @@ export class TaskFormDialog {
   protected readonly error = signal('');
   protected readonly dueError = signal('');
   private readonly dueInput = viewChild.required<ElementRef<HTMLInputElement>>('dueInput');
+
+  /** The title wraps on screen but stays one line of text, so pasted line breaks are replaced in place. */
+  protected setTitle(event: Event): void {
+    const field = event.target as HTMLTextAreaElement;
+    const clean = oneLine(field.value);
+    if (clean !== field.value) {
+      // The caret keeps its place in the text, which may now be shorter before it.
+      const caret = oneLine(field.value.slice(0, field.selectionStart)).length;
+      field.value = clean;
+      field.setSelectionRange(caret, caret);
+    }
+    this.title.set(clean);
+  }
 
   protected setDueDay(day: Date | null): void {
     this.dueDate.set(day ? isoFromDay(day) : '');

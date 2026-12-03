@@ -38,26 +38,28 @@ li[data-status='completed'] .title { color: var(--mat-sys-on-surface-variant); }
 }
 li.overdue .due { color: var(--mat-sys-error); font-weight: 800; }
 .overdue-flag { margin-left: 8px; padding: 0 6px; border-radius: 4px; background: var(--mat-sys-error-container); color: var(--mat-sys-on-error-container); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
-// Between a phone and a full desktop row the title and the two buttons take the first line, and the status and due date the next.
-@media (min-width: 641px) and (max-width: 959px) {
-  li {
-    grid-template-columns: 40px 64px 170px minmax(0, 1fr) auto auto;
-    grid-template-areas: 'pick number title title edit trash' '. . status due due due';
-  }
+// Below the full desktop row the parts are placed by name; each range below sets its own areas.
+@media (max-width: 959px) {
   .pick { grid-area: pick; }
   .number { grid-area: number; } .status { grid-area: status; }
   .title { grid-area: title; } .due { grid-area: due; }
   li > button:nth-of-type(1) { grid-area: edit; }
   li > button:nth-of-type(2) { grid-area: trash; }
 }
+// Between a phone and a full desktop row the title and the two buttons take the first line, and the status and due date the next.
+@media (min-width: 641px) and (max-width: 959px) {
+  li {
+    grid-template-columns: 40px 64px 170px minmax(0, 1fr) auto auto;
+    grid-template-areas: 'pick number title title edit trash' '. . status due due due';
+  }
+}
 @media (max-width: 640px) {
   .status { --mat-form-field-container-height: 44px; --mat-form-field-container-vertical-padding: 10px; }
-  li { grid-template-columns: auto 1fr; grid-template-areas: 'pick number' 'title title' 'status status' 'due due' 'edit trash'; }
-  .pick { grid-area: pick; }
-  .number { grid-area: number; } .status { grid-area: status; }
-  .title { grid-area: title; } .due { grid-area: due; }
-  li > button:nth-of-type(1) { grid-area: edit; justify-self: start; }
-  li > button:nth-of-type(2) { grid-area: trash; justify-self: end; }
+  // Checkbox, number and title share one line; a long title is cut with an ellipsis (the text itself stays whole).
+  li { grid-template-columns: auto auto minmax(0, 1fr); grid-template-areas: 'pick number title' 'status status status' 'due due due' 'edit edit trash'; }
+  .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  li > button:nth-of-type(1) { justify-self: start; }
+  li > button:nth-of-type(2) { justify-self: end; }
 }
 // The Set status select lives in the navy bar: an outlined select in the bar's ink, never filled, so it
 // does not look like the red primary next to it. On a phone it takes a row of its own.
