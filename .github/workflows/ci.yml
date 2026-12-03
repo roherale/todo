@@ -39,6 +39,7 @@ jobs:
           pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      # `pnpm typecheck` builds every package first, so the web build output exists for the page checks below.
       - name: Tests and coverage gates
         run: pnpm test:coverage
       - name: Web tests and coverage gates
@@ -52,6 +53,8 @@ jobs:
       - name: UC-DEPLOY-12 every criterion has a test and every named criterion exists
         # Every area is checked; criteria not built yet are listed in scripts/ci/pending-criteria.json.
         run: pnpm tsx scripts/ci/check-criteria.ts
+      - name: UC-DEPLOY-14 the built page has nothing inline that runs and only blocking same-origin stylesheets
+        run: pnpm tsx scripts/ci/check-web-build.ts packages/web/dist/web/browser/index.html
       - name: UC-DEPLOY-09 every FROM line is pinned by digest
         run: pnpm tsx scripts/ci/check-pins.ts Dockerfile
       - name: UC-DEPLOY-05 migration check
