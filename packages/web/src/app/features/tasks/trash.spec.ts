@@ -278,4 +278,14 @@ describe('TrashPage', () => {
     expect(pane.classList.contains('todo-task-dialog')).toBe(false);
     expect(pane.style.width).not.toBe('640px');
   });
+
+  it('UC-WEB-27: a long trashed title stays whole in the row, the checkbox name and the confirmation', async () => {
+    const long = 'Responder al casero sobre el contrato de arrendamiento del departamento nuevo';
+    const { user } = await setup([task({ number: 9, title: long })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByText(long).classList.contains('title')).toBe(true);
+    expect(within(row).getByRole('checkbox', { name: `Select #9 ${long}` })).toBeTruthy();
+    await user.click(within(row).getByRole('button', { name: 'Delete permanently' }));
+    expect(within(await screen.findByRole('dialog')).getByText((text) => text.includes(long))).toBeTruthy();
+  });
 });

@@ -2,7 +2,17 @@
 <mat-dialog-content class="form">
   <mat-form-field appearance="outline">
     <mat-label>Title</mat-label>
-    <input matInput name="title" [ngModel]="title()" (ngModelChange)="title.set($event)" maxlength="200" />
+    <textarea
+      matInput
+      cdkTextareaAutosize
+      cdkAutosizeMinRows="1"
+      rows="1"
+      name="title"
+      maxlength="200"
+      [value]="title()"
+      (input)="setTitle($event)"
+      (keydown.enter)="$event.preventDefault()"
+    ></textarea>
   </mat-form-field>
   <mat-form-field appearance="outline">
     <mat-label>Notes</mat-label>
