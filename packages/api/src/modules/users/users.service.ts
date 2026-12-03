@@ -17,6 +17,7 @@ export function toProfile(row: UserRow): Profile {
     avatarUrl: row.avatarUrl,
     timezone: row.timezone,
     pageSize: row.pageSize,
+    theme: row.theme,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };

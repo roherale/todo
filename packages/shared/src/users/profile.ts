@@ -19,6 +19,10 @@ export const AvatarUrlSchema = z
     { message: 'must be an absolute https URL' },
   );
 
+export const THEMES = ['light', 'dark', 'system'] as const;
+export const ThemeSchema = z.enum(THEMES);
+export type Theme = z.infer<typeof ThemeSchema>;
+
 const DisplayNameSchema = z.string().trim().min(1).max(100);
 const PageSizeSchema = z.union(PAGE_SIZES.map((n) => z.literal(n)) as unknown as [z.ZodLiteral<10>, z.ZodLiteral<25>, ...z.ZodLiteral<number>[]]);
 
@@ -38,6 +42,7 @@ export const UpdateProfileBodySchema = z
     avatarUrl: AvatarUrlSchema.nullable(),
     timezone: TimezoneSchema,
     pageSize: PageSizeSchema,
+    theme: ThemeSchema,
   })
   .partial()
   .strict();
@@ -52,6 +57,7 @@ export const ProfileSchema = z.object({
   avatarUrl: z.string().nullable(),
   timezone: z.string(),
   pageSize: z.number().int(),
+  theme: ThemeSchema,
   createdAt: z.string(),
   updatedAt: z.string(),
 });
