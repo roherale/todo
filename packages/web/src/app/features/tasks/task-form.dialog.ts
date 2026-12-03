@@ -29,8 +29,8 @@ export const STATUS_LABELS: Record<(typeof TASK_STATUSES)[number], string> = {
   completed: 'Completed',
 };
 
-/** A title has no line breaks: each one becomes a space. */
-const oneLine = (text: string): string => text.replace(/\r\n|[\r\n\u2028\u2029]/g, ' ');
+/** A title has no line breaks: each run of them, with the spaces around it, becomes one space. */
+const oneLine = (text: string): string => text.replace(/ *(?:[\r\n\u2028\u2029] *)+/g, ' ');
 
 /** Create or edit a task. Due dates are typed in the profile timezone. */
 @Component({
@@ -66,7 +66,8 @@ export class TaskFormDialog {
     const field = event.target as HTMLTextAreaElement;
     const clean = oneLine(field.value);
     if (clean !== field.value) {
-      const caret = field.selectionStart;
+      // The caret keeps its place in the text, which may now be shorter before it.
+      const caret = oneLine(field.value.slice(0, field.selectionStart)).length;
       field.value = clean;
       field.setSelectionRange(caret, caret);
     }

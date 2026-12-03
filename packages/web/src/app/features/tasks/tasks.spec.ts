@@ -988,4 +988,15 @@ describe('TasksPage', () => {
     create.flush(task(), { status: 201, statusText: 'Created' });
     http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
   });
+
+  it('UC-WEB-27: a run of line breaks and the spaces around it become one space, and other spaces stay', async () => {
+    const { user } = await setup([task({ title: 'two  spaces \n\n  then \r\n next' })]);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(((await screen.findByLabelText('Title')) as HTMLTextAreaElement).value).toBe('two  spaces then next');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const patch = await waitFor(() => http().expectOne((r) => r.method === 'PATCH'));
+    expect(patch.request.body.title).toBe('two  spaces then next');
+    patch.flush(task());
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
 });
