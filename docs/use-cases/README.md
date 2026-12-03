@@ -29,7 +29,7 @@
 
 ## Draft changes waiting for approval (not approved)
 
-Rows marked **[Draft]** in `profile.md` and `web.md` propose a theme choice saved in the profile with a **Settings** page opened from an avatar menu (UC-PROFILE-13, UC-WEB-23 to 26), and one-line task rows on small screens (UC-WEB-27). No code is written for them until the owner approves them.
+Rows marked **[Draft]** in `web.md` propose a **Settings** page opened from an avatar menu for the theme saved in the profile (UC-WEB-23 to 26), and one-line task rows on small screens (UC-WEB-27). No code is written for them until the owner approves them.
 
 ## Details proposed during drafting (all approved 2026-11-26)
 

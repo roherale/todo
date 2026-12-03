@@ -29,7 +29,7 @@ export function createUsersRepository(db: NodePgDatabase) {
 
     async update(
       id: string,
-      changes: Partial<Pick<UserRow, 'displayName' | 'avatarUrl' | 'timezone' | 'pageSize'>>,
+      changes: Partial<Pick<UserRow, 'displayName' | 'avatarUrl' | 'timezone' | 'pageSize' | 'theme'>>,
       executor: Executor = db,
     ): Promise<UserRow | undefined> {
       const [row] = await executor
