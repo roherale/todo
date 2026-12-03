@@ -948,4 +948,67 @@ describe('TasksPage', () => {
     expect((await screen.findByRole('alert')).textContent).toContain('Nothing was changed');
     expect(statusText()).toBe('2 selected');
   });
+
+  const LONG = 'Responder al casero sobre el contrato de arrendamiento del departamento nuevo';
+
+  it('UC-WEB-27: a long title stays whole in the row text and in the checkbox name, in the element that is cut to one line', async () => {
+    await setup([task({ number: 7, title: LONG })]);
+    const row = screen.getByRole('listitem');
+    expect(within(row).getByText(LONG).classList.contains('title')).toBe(true);
+    expect(within(row).getByRole('checkbox', { name: `Select #7 ${LONG}` })).toBeTruthy();
+  });
+
+  it('UC-WEB-27: Edit shows the whole title in a wrapping field with the same length limit', async () => {
+    const { user } = await setup([task({ title: LONG })]);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    const title = (await screen.findByLabelText('Title')) as HTMLTextAreaElement;
+    expect(title.tagName).toBe('TEXTAREA');
+    expect(title.value).toBe(LONG);
+    expect(title.maxLength).toBe(200);
+  });
+
+  it('UC-WEB-27: Enter does not add a line break to the title', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const title = (await screen.findByLabelText('Title')) as HTMLTextAreaElement;
+    await user.type(title, 'One{Enter}two');
+    expect(title.value).toBe('Onetwo');
+  });
+
+  it('UC-WEB-27: pasted line breaks become spaces in the field and in what is sent', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const title = (await screen.findByLabelText('Title')) as HTMLTextAreaElement;
+    await user.click(title);
+    await user.paste('first\r\nsecond\nthird');
+    expect(title.value).toBe('first second third');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const create = await pending('POST', '/api/v1/tasks');
+    expect(create.request.body.title).toBe('first second third');
+    create.flush(task(), { status: 201, statusText: 'Created' });
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-27: a run of line breaks and the spaces around it become one space, and other spaces stay', async () => {
+    const { user } = await setup([task({ title: 'two  spaces \n\n  then \r\n next' })]);
+    await user.click(screen.getByRole('button', { name: 'Edit' }));
+    expect(((await screen.findByLabelText('Title')) as HTMLTextAreaElement).value).toBe('two  spaces then next');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    const patch = await waitFor(() => http().expectOne((r) => r.method === 'PATCH'));
+    expect(patch.request.body.title).toBe('two  spaces then next');
+    patch.flush(task());
+    http().expectOne((r) => r.method === 'GET').flush({ items: [], nextCursor: null });
+  });
+
+  it('UC-WEB-27: after pasting line breaks into the middle of a title, the caret stays right after the pasted text', async () => {
+    const { user } = await setup([]);
+    await user.click(screen.getByRole('button', { name: 'New task' }));
+    const title = (await screen.findByLabelText('Title')) as HTMLTextAreaElement;
+    await user.type(title, 'abcdef');
+    title.setSelectionRange(3, 3);
+    await user.paste('x\ny');
+    expect(title.value).toBe('abcx ydef');
+    expect(title.selectionStart).toBe('abcx y'.length);
+    expect(title.selectionEnd).toBe('abcx y'.length);
+  });
 });
