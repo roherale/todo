@@ -9,8 +9,8 @@
   <p>The trash is empty.</p>
 }
 <app-bulk-bar [count]="selection.count()" (cleared)="selection.clear()">
-  <button mat-flat-button class="restore" type="button" (click)="restoreSelected()">Restore</button>
-  <button mat-stroked-button class="purge" color="warn" type="button" (click)="purgeSelected()">Delete permanently</button>
+  <button mat-icon-button type="button" class="act restore" aria-label="Restore" matTooltip="Restore" (click)="restoreSelected()"><app-icon name="restore" /></button>
+  <button mat-icon-button type="button" class="act purge" aria-label="Delete permanently" matTooltip="Delete permanently" (click)="purgeSelected()"><app-icon name="purge" /></button>
 </app-bulk-bar>
 @if (pageTasks().length > 0) {
   <mat-checkbox
@@ -34,8 +34,8 @@
       <span class="title">{{ task.title }}</span>
       <span class="void">Void</span>
       <span class="due">{{ task | due: timeZone() }}</span>
-      <button mat-flat-button class="restore" (click)="restore(task)">Restore</button>
-      <button mat-stroked-button class="purge" color="warn" (click)="purge(task)">Delete permanently</button>
+      <button mat-icon-button type="button" class="act restore" aria-label="Restore" matTooltip="Restore" (click)="restore(task)"><app-icon name="restore" /></button>
+      <button mat-icon-button type="button" class="act purge" aria-label="Delete permanently" matTooltip="Delete permanently" (click)="purge(task)"><app-icon name="purge" /></button>
     </li>
   }
 </ul>

@@ -17,6 +17,22 @@ async function setup(items: Task[] = [], profile = {}, nextCursor: string | null
 /** The request is made once a dialog has closed, which takes a moment. */
 const pending = (method: string, url: string) => waitFor(() => http().expectOne((r) => r.method === method && r.url === url));
 
+
+/** The filters and the page size live in the panel (UC-WEB-32). */
+async function openPanel(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: /^Filters/ }));
+  await screen.findByRole('dialog', { name: 'Filters' });
+}
+async function closePanel(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'Close filters' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+}
+async function pressHideCompleted(user: ReturnType<typeof userEvent.setup>) {
+  await openPanel(user);
+  await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+  await closePanel(user);
+}
+
 describe('TasksPage', () => {
   it('UC-WEB-05: lists tasks with title, status and due date, newest first as the API returns them', async () => {
     const newer = task({ number: 12, title: 'Newer', status: 'in_progress', dueAt: '2999-01-01T18:00:00.000Z' });
@@ -43,8 +59,8 @@ describe('TasksPage', () => {
 
   it('UC-WEB-05: filtering by status asks the API for that status', async () => {
     const { user, view } = await setup([task()]);
-    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
-    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    await openPanel(user);
+    await user.click(await screen.findByRole('checkbox', { name: 'Queued' }));
     const req = http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.get('status') === 'queued');
     req.flush({ items: [task({ title: 'Queued one', status: 'queued' })], nextCursor: null });
     await view.fixture.whenStable();
@@ -179,6 +195,7 @@ describe('TasksPage', () => {
   it('UC-WEB-11: the page-size selector offers 10, 25, 50 and 100 and starts at the profile\'s pageSize', async () => {
     const { user, first } = await setup([task()], { pageSize: 50 });
     expect(first.request.params.get('limit')).toBe('50');
+    await openPanel(user);
     const select = screen.getByRole('combobox', { name: 'Page size' });
     expect(select.textContent).toContain('50');
     await user.click(select);
@@ -188,6 +205,7 @@ describe('TasksPage', () => {
 
   it('UC-WEB-11: changing the page size saves it to the profile, then reloads with the new size', async () => {
     const { user, view } = await setup([task()], { pageSize: 25 });
+    await openPanel(user);
     await user.click(screen.getByRole('combobox', { name: 'Page size' }));
     await user.click(await screen.findByRole('option', { name: '100' }));
     const save = await pending('PATCH', '/api/v1/profile');
@@ -201,10 +219,10 @@ describe('TasksPage', () => {
   });
   it('UC-WEB-05: several statuses can be selected and are sent as repeated status values', async () => {
     const { user, view } = await setup([task()]);
-    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
-    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    await openPanel(user);
+    await user.click(await screen.findByRole('checkbox', { name: 'Queued' }));
     http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.getAll('status')?.join() === 'queued').flush({ items: [], nextCursor: null });
-    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Paused' }));
     const req = http().expectOne((r) => r.url === '/api/v1/tasks' && r.params.getAll('status')?.join() === 'queued,paused');
     req.flush({ items: [task({ title: 'Either', status: 'paused' })], nextCursor: null });
     await view.fixture.whenStable();
@@ -213,6 +231,7 @@ describe('TasksPage', () => {
 
   it('UC-WEB-05: Hide completed selects every status except completed', async () => {
     const { user } = await setup([task()]);
+    await openPanel(user);
     await user.click(screen.getByRole('button', { name: 'Hide completed' }));
     const req = http().expectOne((r) => r.url === '/api/v1/tasks');
     expect(req.request.params.getAll('status')).toEqual(['new', 'queued', 'in_progress', 'paused']);
@@ -243,7 +262,7 @@ describe('TasksPage', () => {
     const stay = task({ number: 21, title: 'Stays', status: 'new' });
     const leave = task({ number: 22, title: 'Leaves', status: 'new' });
     const { user, view } = await setup([stay, leave]);
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [stay, leave], nextCursor: 'more' });
     await view.fixture.whenStable();
     await user.click(screen.getByRole('combobox', { name: 'Status of Leaves' }));
@@ -262,7 +281,7 @@ describe('TasksPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Paused' }));
     (await pending('PATCH', `/api/v1/tasks/${row.id}`)).flush({ ...row, status: 'paused' });
     await view.fixture.whenStable();
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [{ ...row, status: 'new' }], nextCursor: null });
     await view.fixture.whenStable();
     expect(screen.getByRole('combobox', { name: 'Status of Follows' }).textContent).toContain('New');
@@ -270,13 +289,13 @@ describe('TasksPage', () => {
 
   it('UC-WEB-05: Load more keeps the same selected statuses and adds the cursor', async () => {
     const { user, view } = await setup([task()]);
-    await user.click(screen.getByRole('combobox', { name: 'Filter by status' }));
-    await user.click(await screen.findByRole('option', { name: 'Queued' }));
+    await openPanel(user);
+    await user.click(await screen.findByRole('checkbox', { name: 'Queued' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [], nextCursor: null });
-    await user.click(await screen.findByRole('option', { name: 'Paused' }));
+    await user.click(await screen.findByRole('checkbox', { name: 'Paused' }));
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [task({ title: 'First page', status: 'paused' })], nextCursor: 'c2' });
     await view.fixture.whenStable();
-    await user.keyboard('{Escape}');
+    await closePanel(user);
     await user.click(await screen.findByRole('button', { name: 'Load more' }));
     const req = http().expectOne((r) => r.url === '/api/v1/tasks');
     expect(req.request.params.get('cursor')).toBe('c2');
@@ -345,14 +364,16 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha' });
     const { user } = await setup([a]);
     await user.click(pick(`Select Alpha`));
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a], nextCursor: null });
     await waitFor(() => expect(pick(`Select Alpha`).checked).toBe(false));
     await user.click(pick(`Select Alpha`));
+    await openPanel(user);
     await user.click(screen.getByRole('combobox', { name: 'Page size' }));
     await user.click(await screen.findByRole('option', { name: '50' }));
     http().expectOne((r) => r.method === 'PATCH' && r.url === '/api/v1/profile').flush({ ...profile, pageSize: 50 });
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a], nextCursor: null });
+    await closePanel(user);
     await waitFor(() => expect(pick(`Select Alpha`).checked).toBe(false));
   });
 
@@ -374,7 +395,7 @@ describe('TasksPage', () => {
     const stay = task({ number: 41, title: 'Stays', status: 'new' });
     const leave = task({ number: 42, title: 'Leaves', status: 'new' });
     const { user, view } = await setup([stay, leave]);
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [stay, leave], nextCursor: null });
     await view.fixture.whenStable();
     await user.click(pick('Select Stays'));
@@ -734,7 +755,7 @@ describe('TasksPage', () => {
     const b = task({ title: 'Beta', status: 'new' });
     const c = task({ title: 'Gamma', status: 'new' });
     const { user, view } = await setup([a, b, c]);
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b, c], nextCursor: 'more' });
     await view.fixture.whenStable();
     await user.click(pick(`Select Alpha`));
@@ -756,7 +777,7 @@ describe('TasksPage', () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const b = task({ title: 'Beta', status: 'new' });
     const { user, view } = await setup([a, b]);
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b], nextCursor: null });
     await view.fixture.whenStable();
     await user.click(pick('Select all tasks on this page'));
@@ -769,11 +790,11 @@ describe('TasksPage', () => {
     expect(pick(`Select Alpha`).checked).toBe(true);
   });
 
-  it('UC-WEB-21: when every selected row leaves, focus goes to Select all while rows remain, otherwise to the status filter', async () => {
+  it('UC-WEB-21: when every selected row leaves, focus goes to Select all while rows remain, otherwise to the Filters button', async () => {
     const a = task({ title: 'Alpha', status: 'new' });
     const b = task({ title: 'Beta', status: 'new' });
     const { user, view } = await setup([a, b]);
-    await user.click(screen.getByRole('button', { name: 'Hide completed' }));
+    await pressHideCompleted(user);
     http().expectOne((r) => r.url === '/api/v1/tasks').flush({ items: [a, b], nextCursor: null });
     await view.fixture.whenStable();
     await user.click(pick(`Select Alpha`));
@@ -787,7 +808,7 @@ describe('TasksPage', () => {
     await user.click(await screen.findByRole('option', { name: 'Completed' }));
     bulkStatusPost().flush({ updated: 1 });
     await view.fixture.whenStable();
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('combobox', { name: 'Filter by status' })));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Filters, on' })));
   });
 
   it('UC-WEB-21: a failed change shows an error and leaves the rows, the selection and the announcement as they were', async () => {
@@ -829,7 +850,7 @@ describe('TasksPage', () => {
     const { user } = await setup([row]);
     await user.click(screen.getByRole('button', { name: 'New task' }));
     await screen.findByLabelText('Title');
-    const pane = () => document.querySelector('.cdk-overlay-pane') as HTMLElement;
+    const pane = () => document.querySelector('.cdk-overlay-pane.mat-mdc-dialog-panel') as HTMLElement;
     expect(pane().classList.contains('todo-task-dialog')).toBe(true);
     expect(pane().style.width).toBe('640px');
     await user.click(screen.getByRole('button', { name: 'Cancel' }));
@@ -1057,8 +1078,8 @@ describe('TasksPage on a phone held sideways', () => {
     expect(within(row).getByRole('combobox', { name: `Status of ${LONG_TITLE}` })).toBeTruthy();
     expect(row.textContent).toContain('2020-01-01 12:00');
     expect(within(row).getByRole('img', { name: 'Overdue' })).toBeTruthy();
-    expect(within(row).getByRole('button', { name: 'Edit' }).textContent?.trim()).toBe('Edit');
-    expect(within(row).getByRole('button', { name: 'Move to trash' }).textContent?.trim()).toBe('Move to trash');
+    expect(within(row).getByRole('button', { name: 'Edit' }).getAttribute('aria-label')).toBe('Edit');
+    expect(within(row).getByRole('button', { name: 'Move to trash' }).getAttribute('aria-label')).toBe('Move to trash');
   });
 
   it('UC-WEB-29: a row without a due date is marked so its title can be centred, and a dated row is not', async () => {

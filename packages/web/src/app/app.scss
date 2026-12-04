@@ -12,3 +12,9 @@ main { padding: 16px 24px; max-width: 1000px; margin: 0 auto; }
 // The avatar opens the account menu; a 48px button around the 36px picture.
 // It stays at the right end of the bar, also when a narrow screen wraps the bar onto a second line.
 .account { margin-left: auto; --mat-icon-button-state-layer-size: 48px; padding: 6px; --mat-icon-button-state-layer-color: var(--todo-navy-ink); }
+// Always visible. A screen 500px tall or less (a phone held sideways) gets a slimmer bar.
+mat-toolbar { position: sticky; top: 0; z-index: 3; }
+@media (max-height: 500px) {
+  mat-toolbar { min-height: 48px; padding-block: 0; }
+  .account { width: 44px; height: 44px; padding: 4px; --mat-icon-button-state-layer-size: 44px; }
+}

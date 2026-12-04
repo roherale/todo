@@ -258,3 +258,56 @@ html {
   --mat-checkbox-selected-hover-state-layer-color: var(--mat-sys-secondary);
   --mat-checkbox-selected-pressed-state-layer-color: var(--mat-sys-secondary);
 }
+
+// Height of the top bar with its red rule, for whatever sticks below it.
+:root { --todo-bar: 64px; }
+@media (max-height: 500px) { :root { --todo-bar: 48px; } }
+// Scrolling to a control (for example with the keyboard) leaves it clear of the bars.
+html { scroll-padding-top: var(--todo-bar); }
+html:has(app-bulk-bar .bar) { scroll-padding-top: calc(var(--todo-bar) + 60px); }
+@media (max-width: 640px) {
+  html:has(app-bulk-bar .bar) { scroll-padding-top: var(--todo-bar); scroll-padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  // Room under the list so its end, and Load more, can be scrolled clear of the pinned bar.
+  body:has(app-bulk-bar .bar) main { padding-bottom: 76px; }
+  body:has(app-bulk-bar .bar) { padding-bottom: env(safe-area-inset-bottom); }
+}
+
+// Action icon buttons: 44px targets in navy; permanent deletion is red inside a red frame.
+button.mat-mdc-icon-button.act {
+  width: 44px; height: 44px; padding: 10px; justify-self: center;
+  --mat-icon-button-state-layer-size: 44px;
+  --mat-icon-button-icon-color: var(--mat-sys-secondary);
+}
+button.mat-mdc-icon-button.act.purge { padding: 8px; border: 2px solid var(--mat-sys-error); border-radius: 8px; color: var(--mat-sys-error); }
+app-bulk-bar .bar button.mat-mdc-icon-button.act, .drawer-head button.mat-mdc-icon-button.act {
+  color: var(--todo-navy-ink);
+  // The hover and focus wash is the ink too: navy on navy would not show.
+  --mat-icon-button-state-layer-color: var(--todo-navy-ink);
+  --mat-icon-button-ripple-color: color-mix(in srgb, var(--todo-navy-ink) 16%, transparent);
+}
+// Inside the navy bar the red is lifted so the icon and frame keep their contrast.
+app-bulk-bar .bar button.mat-mdc-icon-button.act.purge { border-color: #ffb3b6; color: #ffb3b6; }
+// The one primary action: a plus on the red square.
+button.mat-mdc-mini-fab.act {
+  width: 44px; height: 44px; border-radius: 8px; box-shadow: none;
+  background: var(--mat-sys-primary); color: var(--mat-sys-on-primary);
+  --mat-fab-small-foreground-color: var(--mat-sys-on-primary);
+  --mat-fab-small-state-layer-color: var(--mat-sys-on-primary);
+}
+// On while a status filter is active.
+button.mat-mdc-icon-button.act.filter-toggle.active {
+  border-radius: 8px; background: var(--mat-sys-secondary); color: var(--mat-sys-on-secondary);
+  --mat-icon-button-state-layer-color: var(--mat-sys-on-secondary);
+}
+
+// The filter panel: from the right over the list, full height, with a navy title band.
+.todo-drawer { animation: todo-drawer-in 200ms ease-out; }
+@keyframes todo-drawer-in { from { transform: translateX(100%); } }
+.todo-drawer .mat-mdc-dialog-container .mat-mdc-dialog-surface { border-radius: 0; border-width: 0 0 0 1px; }
+.todo-drawer .drawer-head { display: flex; align-items: center; padding-right: 8px; background: var(--todo-navy); color: var(--todo-navy-ink); }
+.todo-drawer .drawer-head h2 { flex: 1; }
+.todo-drawer .mat-mdc-dialog-content { display: flex; flex: 1; flex-direction: column; gap: 12px; max-height: none; padding-top: 16px; }
+.todo-drawer fieldset { display: flex; flex-direction: column; margin: 0; border: 1px solid var(--mat-sys-outline-variant); }
+.todo-drawer legend { font-family: var(--todo-font-label); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.todo-drawer .hint { margin: 4px 0; font-size: 0.875rem; color: var(--mat-sys-on-surface-variant); }
+.todo-drawer .hide-completed[aria-pressed='true'] { background: var(--mat-sys-secondary); --mat-button-outlined-label-text-color: var(--mat-sys-on-secondary); }

@@ -3,6 +3,8 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
 import type { Task } from '@todo/shared';
 import type { Observable } from 'rxjs';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Icon } from '../../shared/icon';
 import { ProfileStore } from '../../core/profile.store';
 import { BulkBar } from '../../shared/bulk-bar';
 import { Confirm } from '../../shared/confirm';
@@ -12,7 +14,7 @@ import { TasksApi } from './tasks.api';
 
 @Component({
   selector: 'app-trash-page',
-  imports: [MatButtonModule, MatCheckboxModule, BulkBar, DuePipe],
+  imports: [MatButtonModule, MatCheckboxModule, BulkBar, DuePipe, MatTooltipModule, Icon],
   templateUrl: './trash.page.html',
   styleUrl: './trash.page.scss',
 })

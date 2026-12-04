@@ -320,7 +320,7 @@ describe('TrashPage on a phone held sideways', () => {
     expect(within(row).getByRole('checkbox', { name: `Select ${title}` })).toBeTruthy();
     expect(row.textContent).toContain('2999-01-01 12:00');
     expect(within(row).getByText('Void')).toBeTruthy();
-    expect(within(row).getByRole('button', { name: 'Restore' }).textContent?.trim()).toBe('Restore');
-    expect(within(row).getByRole('button', { name: 'Delete permanently' }).textContent?.trim()).toBe('Delete permanently');
+    expect(within(row).getByRole('button', { name: 'Restore' }).getAttribute('aria-label')).toBe('Restore');
+    expect(within(row).getByRole('button', { name: 'Delete permanently' }).getAttribute('aria-label')).toBe('Delete permanently');
   });
 });
