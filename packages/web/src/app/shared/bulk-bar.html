@@ -3,6 +3,6 @@
   <div class="bar" role="region" aria-label="Actions for the selected tasks">
     <span class="count" aria-hidden="true">{{ count() }} selected</span>
     <span class="actions"><ng-content /></span>
-    <button mat-button class="clear" type="button" (click)="cleared.emit()">Clear selection</button>
+    <button mat-icon-button class="act clear" type="button" aria-label="Clear selection" matTooltip="Clear selection" (click)="cleared.emit()"><app-icon name="close" /></button>
   </div>
 }

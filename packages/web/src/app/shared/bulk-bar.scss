@@ -1,26 +1,16 @@
-:host { display: block; position: sticky; top: 0; z-index: 2; }
+// The bar stays in view while the list scrolls: under the top bar, or on a phone at the bottom edge.
+:host { display: block; position: sticky; top: var(--todo-bar); z-index: 2; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .bar {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin: 0 0 8px; padding: 8px 16px;
+  display: flex; align-items: center; gap: 8px; min-height: 52px; margin: 0 0 8px; padding: 4px 8px 4px 16px;
   background: var(--todo-navy); color: var(--todo-navy-ink);
-  --mat-button-text-label-text-color: var(--todo-navy-ink);
-  --mat-button-text-state-layer-color: var(--todo-navy-ink);
-  --mat-button-outlined-label-text-color: var(--todo-navy-ink);
-  --mat-button-outlined-outline-color: var(--todo-navy-ink);
 }
-.count { font-family: var(--todo-font-label, inherit); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; flex: 1; }
+.count { flex: none; white-space: nowrap; font-family: var(--todo-font-label, inherit); font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; }
+.actions { display: flex; flex: 1; align-items: center; gap: 8px; min-width: 0; }
+.clear { flex: none; }
+// Pinned to the bottom edge, in thumb reach, wherever the list is scrolled to.
 @media (max-width: 640px) {
-  :host { top: auto; bottom: 0; }
-  .bar { margin: 0; }
-  // The count and Clear share the first row; the actions get the whole second row.
-  .count { order: 1; flex: 1; }
-  .clear { order: 2; }
-  .actions { order: 3; flex: 1 1 100%; }
-}
-// A phone held sideways is short: the whole bar stays on one line.
-@media (min-width: 641px) and (max-width: 959px) {
-  .bar { flex-wrap: nowrap; column-gap: 12px; }
-  .actions { flex-wrap: nowrap; }
-  .count, .clear { flex: none; white-space: nowrap; }
+  :host { position: static; }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0; padding-left: 12px; gap: 4px; }
+  .count { font-size: 0.8125rem; }
 }

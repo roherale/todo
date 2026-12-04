@@ -1,5 +1,7 @@
 import { Component, input, output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Icon } from './icon';
 
 /**
  * The bar shown while rows are selected: how many, the actions for them (projected), and Clear.
@@ -7,7 +9,7 @@ import { MatButtonModule } from '@angular/material/button';
  */
 @Component({
   selector: 'app-bulk-bar',
-  imports: [MatButtonModule],
+  imports: [MatButtonModule, MatTooltipModule, Icon],
   templateUrl: './bulk-bar.html',
   styleUrl: './bulk-bar.scss',
 })

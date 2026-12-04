@@ -1,7 +1,9 @@
-import { Component, Injector, OnInit, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
+import { Component, Injector, OnInit, TemplateRef, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
+import { MatButtonModule, MatIconButton } from '@angular/material/button';
 import { MatCheckbox, MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialog } from '@angular/material/dialog';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatTooltipModule } from '@angular/material/tooltip';
+import { Icon } from '../../shared/icon';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatSelect, MatSelectModule } from '@angular/material/select';
@@ -16,7 +18,7 @@ import { TasksApi } from './tasks.api';
 
 @Component({
   selector: 'app-tasks-page',
-  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatIconModule, BulkBar, DuePipe],
+  imports: [MatButtonModule, MatCheckboxModule, MatFormFieldModule, MatSelectModule, MatIconModule, BulkBar, DuePipe, MatDialogModule, MatTooltipModule, Icon],
   templateUrl: './tasks.page.html',
   styleUrl: './tasks.page.scss',
 })
@@ -50,7 +52,7 @@ export class TasksPage implements OnInit {
   });
   private readonly setStatusControl = viewChild<MatSelect>('setStatus');
   private readonly selectAllControl = viewChild<MatCheckbox>('selectAll');
-  private readonly statusFilterControl = viewChild<MatSelect>('statusFilter');
+  private readonly statusFilterControl = viewChild<unknown, MatIconButton>('filterToggle', { read: MatIconButton });
   protected readonly nextCursor = signal<string | null>(null);
   protected readonly loaded = signal(false);
   protected readonly timeZone = computed(() => this.store.profile()?.timezone ?? 'UTC');
@@ -94,6 +96,25 @@ export class TasksPage implements OnInit {
   /** Everything except completed, in one step. */
   protected hideCompleted(): void {
     this.setStatuses(this.statuses.filter((s) => s !== 'completed'));
+  }
+
+  protected hidingCompleted(): boolean {
+    const chosen = this.selectedStatuses();
+    return chosen.length === this.statuses.length - 1 && !chosen.includes('completed');
+  }
+
+  protected toggleCompleted(): void {
+    if (this.hidingCompleted()) this.setStatuses([]);
+    else this.hideCompleted();
+  }
+
+  protected toggleStatus(status: TaskStatus, on: boolean): void {
+    this.setStatuses(on ? [...this.selectedStatuses(), status] : this.selectedStatuses().filter((s) => s !== status));
+  }
+
+  /** A panel from the right: focus stays inside, Escape closes it, focus returns to the button. */
+  protected openFilters(drawer: TemplateRef<unknown>): void {
+    this.dialog.open(drawer, { panelClass: 'todo-drawer', position: { right: '0', top: '0' }, width: '320px', maxWidth: '85vw', height: '100dvh', autoFocus: 'first-tabbable' });
   }
 
   /** Changes only the status. A row that no longer matches the filter leaves the list; nothing refills it. */

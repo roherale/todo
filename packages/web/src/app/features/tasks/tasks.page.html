@@ -1,34 +1,12 @@
 <div class="bar">
   <h1>Tasks</h1>
-  <button mat-flat-button (click)="create()">New task</button>
-</div>
-<div class="filters">
-  <mat-form-field appearance="outline">
-    <mat-label>Status</mat-label>
-    <mat-select #statusFilter multiple placeholder="All statuses" aria-label="Filter by status" [value]="selectedStatuses()" (valueChange)="setStatuses($event)">
-      @for (s of statuses; track s) {
-        <mat-option [value]="s">{{ labels[s] }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
-  <button mat-stroked-button class="hide-completed" type="button" (click)="hideCompleted()">Hide completed</button>
-  <mat-form-field appearance="outline">
-    <mat-label>Page size</mat-label>
-    <mat-select aria-label="Page size" [value]="pageSize()" (valueChange)="setPageSize($event)">
-      @for (n of pageSizes; track n) {
-        <mat-option [value]="n">{{ n }}</mat-option>
-      }
-    </mat-select>
-  </mat-form-field>
+  <button mat-mini-fab type="button" class="act new" aria-label="New task" matTooltip="New task" (click)="create()"><app-icon name="add" /></button>
 </div>
 @if (error()) {
   <p class="error" role="alert">{{ error() }}</p>
 }
-@if (loaded() && tasks().length === 0) {
-  <p>No tasks yet.</p>
-}
 <app-bulk-bar [count]="selection.count()" [announcement]="announcement()" (cleared)="selection.clear()">
-  <button mat-flat-button type="button" (click)="trashSelected()">Move to trash</button>
+  <button mat-icon-button type="button" class="act" aria-label="Move to trash" matTooltip="Move to trash" (click)="trashSelected()"><app-icon name="trash" /></button>
   <mat-form-field class="set-status" appearance="outline" subscriptSizing="dynamic">
     <mat-select
       #setStatus
@@ -43,17 +21,61 @@
     </mat-select>
   </mat-form-field>
 </app-bulk-bar>
-@if (pageTasks().length > 0) {
-  <mat-checkbox
-    #selectAll
-    class="select-all"
-    aria-label="Select all tasks on this page"
-    [checked]="allSelected()"
-    [indeterminate]="someSelected()"
-    (change)="selectPage($event.checked)"
-    >Select all on this page</mat-checkbox
+<div class="tools">
+  @if (pageTasks().length > 0) {
+    <mat-checkbox
+      #selectAll
+      class="select-all"
+      aria-label="Select all tasks on this page"
+      [checked]="allSelected()"
+      [indeterminate]="someSelected()"
+      (change)="selectPage($event.checked)"
+      >Select all on this page</mat-checkbox
+    >
+  }
+  <span class="spacer"></span>
+  <button
+    #filterToggle
+    mat-icon-button
+    type="button"
+    class="act filter-toggle"
+    [class.active]="selectedStatuses().length > 0"
+    [attr.aria-label]="selectedStatuses().length > 0 ? 'Filters, on' : 'Filters'"
+    aria-haspopup="dialog"
+    [matTooltip]="selectedStatuses().length > 0 ? 'Filters, on' : 'Filters'"
+    (click)="openFilters(drawer)"
   >
+    <app-icon name="filter" />
+  </button>
+</div>
+@if (loaded() && tasks().length === 0) {
+  <p>{{ selectedStatuses().length ? 'No tasks match the filter.' : 'No tasks yet.' }}</p>
 }
+<ng-template #drawer>
+  <div class="drawer-head">
+    <h2 mat-dialog-title>Filters</h2>
+    <button mat-icon-button type="button" class="act" aria-label="Close filters" matTooltip="Close filters" mat-dialog-close><app-icon name="close" /></button>
+  </div>
+  <mat-dialog-content>
+    <fieldset>
+      <legend>Status</legend>
+      <p class="hint">With none ticked, every status shows.</p>
+      @for (s of statuses; track s) {
+        <mat-checkbox [checked]="selectedStatuses().includes(s)" (change)="toggleStatus(s, $event.checked)">{{ labels[s] }}</mat-checkbox>
+      }
+    </fieldset>
+    <button mat-stroked-button type="button" class="hide-completed" [attr.aria-pressed]="hidingCompleted()" (click)="toggleCompleted()">Hide completed</button>
+    <button mat-button type="button" [disabled]="selectedStatuses().length === 0" (click)="setStatuses([])">Show all statuses</button>
+    <mat-form-field appearance="outline">
+      <mat-label>Page size</mat-label>
+      <mat-select aria-label="Page size" [value]="pageSize()" (valueChange)="setPageSize($event)">
+        @for (n of pageSizes; track n) {
+          <mat-option [value]="n">{{ n }}</mat-option>
+        }
+      </mat-select>
+    </mat-form-field>
+  </mat-dialog-content>
+</ng-template>
 <ul class="tasks">
   @for (task of tasks(); track task.id) {
     <li [class.overdue]="overdue(task)" [class.no-due]="!task.dueAt" [class.selected]="selection.has(task.id)" [attr.data-status]="task.status" [attr.data-testid]="'task-' + task.number">
@@ -83,8 +105,8 @@
           }
         }
       </span>
-      <button mat-button (click)="edit(task)">Edit</button>
-      <button mat-button (click)="trash(task)">Move to trash</button>
+      <button mat-icon-button type="button" class="act" aria-label="Edit" matTooltip="Edit" (click)="edit(task)"><app-icon name="edit" /></button>
+      <button mat-icon-button type="button" class="act" aria-label="Move to trash" matTooltip="Move to trash" (click)="trash(task)"><app-icon name="trash" /></button>
     </li>
   }
 </ul>
