@@ -114,7 +114,10 @@ export class TasksPage implements OnInit {
 
   /** A panel from the right: focus stays inside, Escape closes it, focus returns to the button. */
   protected openFilters(drawer: TemplateRef<unknown>): void {
-    this.dialog.open(drawer, { panelClass: 'todo-drawer', position: { right: '0', top: '0' }, width: '320px', maxWidth: '85vw', height: '100dvh', autoFocus: 'first-tabbable' });
+    const panel = this.dialog.open(drawer, { panelClass: 'todo-drawer', position: { right: '0', top: '0' }, width: '320px', maxWidth: '85vw', height: '100dvh', autoFocus: 'fieldset input' });
+    // Some browsers never focus a button that was clicked or tapped, so there is nothing for the dialog to
+    // restore: focus goes to the Filters button explicitly, however the panel was closed.
+    panel.afterClosed().subscribe(() => this.statusFilterControl()?.focus());
   }
 
   /** Changes only the status. A row that no longer matches the filter leaves the list; nothing refills it. */

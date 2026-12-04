@@ -1,5 +1,5 @@
 @if (profile(); as p) {
-  <mat-toolbar>
+  <mat-toolbar #bar>
     <span class="brand">Todo</span>
     <a mat-button routerLink="/tasks" routerLinkActive="active" ariaCurrentWhenActive="page">Tasks</a>
     <a mat-button routerLink="/trash" routerLinkActive="active" ariaCurrentWhenActive="page">Trash</a>

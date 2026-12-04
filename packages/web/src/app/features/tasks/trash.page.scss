@@ -37,8 +37,10 @@ li::before {
 }
 @media (max-width: 640px) {
   // Checkbox, title and the Void tag share one line; a long title is cut with an ellipsis before the tag (the text itself stays whole).
-  li { grid-template-columns: 40px minmax(0, 1fr) auto auto; grid-template-areas: 'pick title title void' '. due restore purge'; }
+  li { grid-template-columns: 40px minmax(0, 1fr) 44px 44px; grid-template-areas: 'pick title title title' 'due due restore purge'; }
   .title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .void { justify-self: end; }
+  // The tag lies over the end of the title's line, so it does not set the width of the button columns below.
+  .title { padding-right: 5rem; }
+  .void { grid-area: 1 / 2 / 2 / -1; justify-self: end; }
   .restore { grid-area: restore; } .purge { grid-area: purge; }
 }

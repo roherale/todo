@@ -65,7 +65,7 @@
       }
     </fieldset>
     <button mat-stroked-button type="button" class="hide-completed" [attr.aria-pressed]="hidingCompleted()" (click)="toggleCompleted()">Hide completed</button>
-    <button mat-button type="button" [disabled]="selectedStatuses().length === 0" (click)="setStatuses([])">Show all statuses</button>
+    <button mat-button type="button" disabledInteractive [disabled]="selectedStatuses().length === 0" (click)="selectedStatuses().length > 0 && setStatuses([])">Show all statuses</button>
     <mat-form-field appearance="outline">
       <mat-label>Page size</mat-label>
       <mat-select aria-label="Page size" [value]="pageSize()" (valueChange)="setPageSize($event)">

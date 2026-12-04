@@ -205,3 +205,45 @@ describe('icon buttons', () => {
     await waitFor(() => expect(tooltip()).toBe('Edit'));
   });
 });
+
+describe('filter panel focus', () => {
+  for (const [way, close] of [
+    ['Escape', async () => pressKey(screen.getByRole('dialog'), 'Escape')],
+    ['Close filters', async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: 'Close filters' }))],
+    ['a click outside', async (user: ReturnType<typeof userEvent.setup>) => user.click(document.querySelector('.cdk-overlay-backdrop')!)],
+  ] as const) {
+    it(`UC-WEB-32: ${way} focuses Filters even when the click that opened the panel never focused it`, async () => {
+      const { user } = await setup([task()]);
+      // As in browsers that do not focus a clicked button: the click arrives while the body has focus.
+      (document.activeElement as HTMLElement | null)?.blur();
+      filters().click();
+      await screen.findByRole('dialog', { name: 'Filters' });
+      await close(user);
+      await gone();
+      await waitFor(() => expect(document.activeElement).toBe(filters()));
+    });
+  }
+
+  it('UC-WEB-32: opening puts focus on the first status checkbox, with no tooltip popping up', async () => {
+    const { user } = await setup([task()]);
+    const panel = await openPanel(user);
+    await waitFor(() => expect(document.activeElement).toBe(checkbox(panel, 'New')));
+    expect([...document.querySelectorAll('.mat-mdc-tooltip')].map((t) => t.textContent!.trim())).not.toContain('Close filters');
+  });
+
+  it('UC-WEB-32: Show all statuses keeps focus inside the panel after it has nothing left to do', async () => {
+    const { user } = await setup([task()]);
+    const panel = await openPanel(user);
+    await user.click(checkbox(panel, 'New'));
+    await answer([task()]);
+    const all = within(panel).getByRole('button', { name: 'Show all statuses' });
+    all.focus();
+    await user.keyboard('{Enter}');
+    expect(await answer([task()])).toEqual([]);
+    expect(all.getAttribute('aria-disabled')).toBe('true');
+    expect(all.hasAttribute('disabled')).toBe(false);
+    expect(document.activeElement).toBe(all);
+    await user.keyboard('{Enter}');
+    http().expectNone((r) => r.url === '/api/v1/tasks');
+  });
+});
