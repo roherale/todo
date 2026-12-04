@@ -11,6 +11,7 @@
 // Pinned to the bottom edge, in thumb reach, wherever the list is scrolled to.
 @media (max-width: 640px) {
   :host { position: static; }
+  // The safe-area inset is 0, and has no effect, unless the page ever opts into viewport-fit=cover.
   .bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; margin: 0; padding-left: 12px; padding-bottom: calc(4px + env(safe-area-inset-bottom)); gap: 4px; }
   .count { font-size: 0.8125rem; }
 }
