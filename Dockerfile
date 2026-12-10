@@ -8,7 +8,7 @@ RUN pnpm install --frozen-lockfile \
  && rm -rf /out/src /out/test /out/tsconfig*.json /out/pnpm-lock.yaml \
  && cp -r packages/web/dist/web/browser /out/public
 
-FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:a84242e747fbb5aaaa0180c273b6f7130ca34b3300082192ef58eea96089eb3c
+FROM gcr.io/distroless/nodejs26-debian13:nonroot@sha256:98f3e55809fbef854a14bbcfc7a83e70906ff818643b60ff1c997a1c9ff49ac9
 ARG SOURCE_REPO=""
 ARG REVISION=""
 LABEL org.opencontainers.image.source=$SOURCE_REPO \
